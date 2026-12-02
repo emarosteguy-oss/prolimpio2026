@@ -374,23 +374,46 @@ const gastosMes = (yr, i) => {
   const ban = comisionBanco(yr, i) || 0;
   return sub + est + jas + alq + luz + emp + pub + iva + ot + ban;
 };
-// Gastos por rubro para la pestaña Gastos (mismos datos que el historial)
+// Gastos por rubro para la pestaña Gastos. Años con historial: datos de la planilla anual.
+// Meses sin historial (nov y dic 2026): lo pagado según la planilla de pagos (sheetPagos).
 const CATS_GASTO = [
   {k:"prov",n:"Proveedores",c:"#e84400"},
   {k:"subatir",n:"SUBATIR",c:"#7C3AED"},
   {k:"sueldos",n:"Sueldos y BPS",c:"#1D4ED8"},
   {k:"dgi",n:"DGI (IVA)",c:"#B45309"},
+  {k:"comision",n:"Comisión tarjetas y bancos",c:"#DB2777"},
   {k:"fijos",n:"Gastos fijos",c:"#15803D"},
   {k:"alq",n:"Alquiler",c:"#0E7490"},
 ];
-const gastoCats = (yr,i) => ({
-  prov:(COMPRAS_ESTUARIO[yr]?.[i]||0)+(COMPRAS_JASPE[yr]?.[i]||0),
-  subatir:COMPRAS_SUBATIR[yr]?.[i]||0,
-  sueldos:GASTOS.empleados[yr]?.[i]||0,
-  dgi:GASTOS.iva[yr]?.[i]||0,
-  fijos:(GASTOS.luz[yr]?.[i]||0)+(GASTOS.publicidad[yr]?.[i]||0)+(GASTOS.otros[yr]?.[i]||0)+(comisionBanco(yr,i)||0),
-  alq:GASTOS.alquiler[yr]?.[i]||0,
-});
+const clasifPago = p => {
+  const t=(p.concepto||p.clave||"").toLowerCase();
+  if(/subatir/.test(t)) return "subatir";
+  if(/\biva\b|dgi/.test(t)) return "dgi";
+  if(/sueldo|bps|aguinaldo/.test(t)) return "sueldos";
+  if(/alquiler/.test(t)) return "alq";
+  if(/comisi/.test(t)) return "comision";
+  if(/^fijo\|/.test(p.clave||"")) return "fijos";
+  if(/cr[eé]dito|cuota|candela|plazo/.test(t)) return "fijos";
+  return "prov";
+};
+const tieneHistorial = (yr,i) => GASTOS.empleados[yr]?.[i]!=null || COMPRAS_SUBATIR[yr]?.[i]!=null || GASTOS.alquiler[yr]?.[i]!=null;
+const gastoCats = (yr,i,pagos=[]) => {
+  const t={prov:0,subatir:0,sueldos:0,dgi:0,comision:0,fijos:0,alq:0};
+  if(tieneHistorial(yr,i)){
+    t.prov=(COMPRAS_ESTUARIO[yr]?.[i]||0)+(COMPRAS_JASPE[yr]?.[i]||0);
+    t.subatir=COMPRAS_SUBATIR[yr]?.[i]||0;
+    t.sueldos=GASTOS.empleados[yr]?.[i]||0;
+    t.dgi=GASTOS.iva[yr]?.[i]||0;
+    t.comision=comisionBanco(yr,i)||0;
+    t.fijos=(GASTOS.luz[yr]?.[i]||0)+(GASTOS.publicidad[yr]?.[i]||0)+(GASTOS.otros[yr]?.[i]||0);
+    t.alq=GASTOS.alquiler[yr]?.[i]||0;
+  } else {
+    const mes=`${yr}-${String(i+1).padStart(2,"0")}`;
+    pagos.filter(p=>p.mes===mes && Number(p.monto)>0).forEach(p=>{ t[clasifPago(p)]+=Number(p.monto); });
+  }
+  return t;
+};
+
 
 // Para compatibilidad con código existente - valores estáticos 2025
 const GASTOS_2025 = {
@@ -2706,17 +2729,28 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             const meses=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Set","Oct","Nov","Dic"];
             const anios=["2022","2023","2024","2025","2026"];
             const todos=[...Array(12).keys()];
-            const sumar=(yr,idxs)=>{const t={}; CATS_GASTO.forEach(c=>t[c.k]=0); idxs.forEach(i=>{const g=gastoCats(yr,i); CATS_GASTO.forEach(c=>t[c.k]+=g[c.k]);}); return t;};
+            const gc=(y,i)=>gastoCats(y,i,sheetPagos);
+            const sumar=(yr,idxs)=>{const t={}; CATS_GASTO.forEach(c=>t[c.k]=0); idxs.forEach(i=>{const g=gc(yr,i); CATS_GASTO.forEach(c=>t[c.k]+=g[c.k]);}); return t;};
             const totalDe=t=>CATS_GASTO.reduce((s,c)=>s+t[c.k],0);
+            const ventasDe=(y,i)=>VM[i]?.[y]||0;
+            // gastos sobre ventas: solo meses con venta cargada
+            const sobreVentas=(y,idxs)=>{const ven=idxs.filter(i=>ventasDe(y,i)>0); const v=ven.reduce((s,i)=>s+ventasDe(y,i),0); const g=ven.reduce((s,i)=>s+totalDe(gc(y,i)),0); return v?{pct:g/v*100,ventas:v,gastos:g}:null;};
             const yr=String(gAnio);
             const idxs=gMes<0?todos:[gMes];
             const tot=sumar(yr,idxs), TT=totalDe(tot);
+            const sv=sobreVentas(yr,idxs);
             const pie=CATS_GASTO.map(c=>({name:c.n,value:tot[c.k],color:c.c})).filter(x=>x.value>0);
-            const barras=meses.map((m,i)=>({mes:m,...gastoCats(yr,i)}));
-            const porAnio=anios.map(y=>{const t=sumar(y,todos), T=totalDe(t); const o={anio:y}; CATS_GASTO.forEach(c=>o[c.k]=T?Math.round(t[c.k]/T*1000)/10:0); o.T=T; return o;}).filter(o=>o.T>0);
+            const barras=meses.map((m,i)=>{const t=totalDe(gc(yr,i)); const v=ventasDe(yr,i); return {mes:m,...gc(yr,i),pctV:v&&t?Math.round(t/v*1000)/10:null};});
+            const porAnio=anios.map(y=>{const t=sumar(y,todos), T=totalDe(t), s=sobreVentas(y,todos); const o={anio:y,T,pctV:s?Math.round(s.pct*10)/10:null}; CATS_GASTO.forEach(c=>o[c.k]=T?Math.round(t[c.k]/T*1000)/10:0); return o;}).filter(o=>o.T>0);
+            const planilla=idxs.filter(i=>!tieneHistorial(yr,i));
+            const detalle={};
+            if(planilla.length){ sheetPagos.filter(p=>Number(p.monto)>0 && planilla.some(i=>p.mes===`${yr}-${String(i+1).padStart(2,"0")}`)).forEach(p=>{ const k=p.concepto||p.clave; if(!detalle[k]) detalle[k]={concepto:k,rubro:clasifPago(p),monto:0}; detalle[k].monto+=Number(p.monto); }); }
+            const filasDetalle=Object.values(detalle).sort((a,b)=>b.monto-a.monto);
+            const totalDetalle=filasDetalle.reduce((s,x)=>s+x.monto,0);
+            const nombreRubro=k=>(CATS_GASTO.find(c=>c.k===k)||{n:k}).n;
             const selStyle={padding:"6px 10px",borderRadius:8,border:"1px solid var(--border)",fontFamily:"var(--font)",fontSize:14};
             return <>
-              <div className="sh"><span className="st">Gastos por rubro</span><span className="ss">Proveedores, SUBATIR, sueldos, DGI, gastos fijos y alquiler</span></div>
+              <div className="sh"><span className="st">Gastos por rubro</span><span className="ss">Proveedores, SUBATIR, sueldos, DGI, tarjetas, gastos fijos y alquiler</span></div>
               <div className="card" style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
                 <label className="flabel" style={{margin:0}}>Año
                   <select value={gAnio} onChange={e=>setGAnio(+e.target.value)} style={{...selStyle,marginLeft:8}}>{anios.map(y=><option key={y} value={y}>{y}</option>)}</select>
@@ -2726,7 +2760,10 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                     <option value={-1}>Año completo</option>{meses.map((m,i)=><option key={m} value={i}>{m}</option>)}
                   </select>
                 </label>
-                <div style={{marginLeft:"auto",textAlign:"right"}}><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TT?fmtM(TT):"sin datos"}</div></div>
+                <div style={{marginLeft:"auto",display:"flex",gap:24,textAlign:"right",flexWrap:"wrap"}}>
+                  <div><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TT?fmtM(TT):"sin datos"}</div></div>
+                  <div><div className="ctitle">Gastos sobre ventas</div><div className="cval">{sv?fmt(sv.pct,1)+"%":"sin ventas"}</div><div className="csub">{sv?`de ${fmtM(sv.ventas)} vendidos`:""}</div></div>
+                </div>
               </div>
 
               <div className="card" style={{marginTop:12}}>
@@ -2743,12 +2780,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <div style={{flex:"1 1 240px"}}>
-                    {CATS_GASTO.map(c=>{const v=tot[c.k]; const p=TT?v/TT*100:0; return <div key={c.k} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid var(--border)"}}>
+                  <div style={{flex:"1 1 260px"}}>
+                    {CATS_GASTO.map(c=>{const v=tot[c.k]; const p=TT?v/TT*100:0; const pv=sv&&sv.ventas?v/sv.ventas*100:null; return <div key={c.k} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid var(--border)"}}>
                       <span style={{width:12,height:12,borderRadius:3,background:c.c,flex:"0 0 auto"}}/>
                       <span style={{flex:1}}>{c.n}</span>
                       <span className="tsm">{fmtM(v)}</span>
-                      <b style={{minWidth:54,textAlign:"right"}}>{fmt(p,1)}%</b>
+                      <b style={{minWidth:50,textAlign:"right"}}>{fmt(p,1)}%</b>
+                      <span className="tsm" style={{minWidth:70,textAlign:"right"}}>{pv==null?"—":fmt(pv,1)+"% vtas"}</span>
                     </div>;})}
                   </div>
                 </div>}
@@ -2768,7 +2806,19 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="tsm" style={{marginTop:6}}>Los meses sin barra no tienen datos cargados.</div>
+                <div className="ctitle" style={{marginTop:14}}>Gastos sobre ventas por mes (%)</div>
+                <div style={{width:"100%",height:200}}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={barras}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false}/>
+                      <XAxis dataKey="mes"/>
+                      <YAxis tickFormatter={v=>v+"%"} width={60}/>
+                      <Tooltip formatter={v=>v==null?"sin ventas":fmt(v,1)+"%"}/>
+                      <Line type="monotone" dataKey="pctV" name="Gastos / ventas" stroke="#e84400" strokeWidth={2} connectNulls={false} dot={{r:3}}/>
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="tsm" style={{marginTop:6}}>Los meses sin barra o sin punto no tienen datos cargados.</div>
               </div>
 
               <div className="card" style={{marginTop:12}}>
@@ -2788,15 +2838,24 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               </div>
 
               <div className="card tw" style={{marginTop:12}}><table>
-                <thead><tr><th>Rubro</th><th>{gMes<0?"Año "+yr:meses[gMes]+" "+yr}</th><th>%</th>{anios.map(y=><th key={y}>{y} (%)</th>)}</tr></thead>
-                <tbody>{CATS_GASTO.map(c=>{const o=porAnio.find(x=>x.anio===String(gAnio)); return <tr key={c.k}>
+                <thead><tr><th>Rubro</th><th>{gMes<0?"Año "+yr:meses[gMes]+" "+yr}</th><th>% gastos</th><th>% ventas</th>{anios.map(y=><th key={y}>{y} (%)</th>)}</tr></thead>
+                <tbody>{CATS_GASTO.map(c=>{return <tr key={c.k}>
                   <td><span style={{display:"inline-block",width:10,height:10,borderRadius:2,background:c.c,marginRight:6}}/>{c.n}</td>
                   <td>{fmtM(tot[c.k])}</td>
                   <td>{TT?fmt(tot[c.k]/TT*100,1):"—"}%</td>
+                  <td>{sv&&sv.ventas?fmt(tot[c.k]/sv.ventas*100,1)+"%":"—"}</td>
                   {anios.map(y=>{const x=porAnio.find(z=>z.anio===y); return <td key={y}>{x?fmt(x[c.k],1)+"%":"sin datos"}</td>;})}
-                </tr>;})}</tbody>
+                </tr>;})}
+                <tr><td><b>Gastos sobre ventas</b></td><td>{sv?fmtM(sv.gastos):"—"}</td><td>—</td><td><b>{sv?fmt(sv.pct,1)+"%":"—"}</b></td>{anios.map(y=>{const x=porAnio.find(z=>z.anio===y); return <td key={y}><b>{x&&x.pctV!=null?fmt(x.pctV,1)+"%":"sin datos"}</b></td>;})}</tr>
+                </tbody>
               </table></div>
-              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad, otros y comisión de bancos. Proveedores = compras a Estuario y Jaspe. Solo cuentan los meses con datos cargados.</div>
+
+              {filasDetalle.length>0&&<div className="card tw" style={{marginTop:12}}>
+                <div className="ctitle">Pagos de la planilla en el período ({filasDetalle.length} conceptos)</div>
+                <table><thead><tr><th>Concepto</th><th>Rubro</th><th>Monto</th><th>%</th></tr></thead>
+                <tbody>{filasDetalle.map((x,j)=><tr key={j}><td>{x.concepto}</td><td>{nombreRubro(x.rubro)}</td><td>{fmtM(x.monto)}</td><td>{fmt(totalDetalle?x.monto/totalDetalle*100:0,1)}%</td></tr>)}</tbody></table>
+              </div>}
+              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Proveedores = compras a Estuario y Jaspe (años con historial) o pagos a proveedores de la planilla (nov y dic 2026). Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
             </>;
           })()}
         </div>}
