@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from "recharts";
+import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from "recharts";
 import LOGO_H from "./logo.png";
 
 const CLIENT_ID = "590485373332-ft5l9d7md2ggoluku7pa8936cu6qlilg.apps.googleusercontent.com";
@@ -374,6 +374,23 @@ const gastosMes = (yr, i) => {
   const ban = comisionBanco(yr, i) || 0;
   return sub + est + jas + alq + luz + emp + pub + iva + ot + ban;
 };
+// Gastos por rubro para la pestaña Gastos (mismos datos que el historial)
+const CATS_GASTO = [
+  {k:"prov",n:"Proveedores",c:"#e84400"},
+  {k:"subatir",n:"SUBATIR",c:"#7C3AED"},
+  {k:"sueldos",n:"Sueldos y BPS",c:"#1D4ED8"},
+  {k:"dgi",n:"DGI (IVA)",c:"#B45309"},
+  {k:"fijos",n:"Gastos fijos",c:"#15803D"},
+  {k:"alq",n:"Alquiler",c:"#0E7490"},
+];
+const gastoCats = (yr,i) => ({
+  prov:(COMPRAS_ESTUARIO[yr]?.[i]||0)+(COMPRAS_JASPE[yr]?.[i]||0),
+  subatir:COMPRAS_SUBATIR[yr]?.[i]||0,
+  sueldos:GASTOS.empleados[yr]?.[i]||0,
+  dgi:GASTOS.iva[yr]?.[i]||0,
+  fijos:(GASTOS.luz[yr]?.[i]||0)+(GASTOS.publicidad[yr]?.[i]||0)+(GASTOS.otros[yr]?.[i]||0)+(comisionBanco(yr,i)||0),
+  alq:GASTOS.alquiler[yr]?.[i]||0,
+});
 
 // Para compatibilidad con código existente - valores estáticos 2025
 const GASTOS_2025 = {
@@ -1205,6 +1222,7 @@ const gapi_delete_row = async (token, sheetGid, rowIndex) => {
 
 export default function App(){
   const [tab,setTab]=useState("hoy");
+  const [gAnio,setGAnio]=useState(2026); const [gMes,setGMes]=useState(-1);
   const [toast,setToast]=useState(null);
   const [gastosAnio,setGastosAnio]=useState("2026");
   const [vvgAnio,setVvgAnio]=useState("2026");
@@ -1878,7 +1896,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
       const e=entra[x.iso]||0; sal+=e-sale; return {k:x.k,entra:e,det:det[x.iso]||{},sale,pg,saldo:Math.round(sal)};});
     const min=fila.reduce((a,b)=>b.saldo<a.saldo?b:a,fila[0]||{saldo:saldoHoy.est,k:hoyN});
     return {pend,fij,fijRep,ret,sale:pend+fij+ret,saldo:min.saldo,dia:min.k,fila,fuera,fin:fila.length?fila[fila.length-1].saldo:saldoHoy.est};})();
-  const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"ventas",label:"📈 Ventas"},{id:"control",label:"🧾 Caja"},{id:"pagos",label:"💳 Pagos"},{id:"compras",label:"📦 Compras"},{id:"proy",label:"🔮 Proyección"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"},{id:"historial",label:"📚 Historial"}];
+  const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"ventas",label:"📈 Ventas"},{id:"control",label:"🧾 Caja"},{id:"pagos",label:"💳 Pagos"},{id:"compras",label:"📦 Compras"},{id:"proy",label:"🔮 Proyección"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"}];
 
 
   return<>
@@ -2683,6 +2701,105 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           </div>
         </div>}
 
+        {tab==="gastos"&&<div className="gap">
+          {(()=>{
+            const meses=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Set","Oct","Nov","Dic"];
+            const anios=["2022","2023","2024","2025","2026"];
+            const todos=[...Array(12).keys()];
+            const sumar=(yr,idxs)=>{const t={}; CATS_GASTO.forEach(c=>t[c.k]=0); idxs.forEach(i=>{const g=gastoCats(yr,i); CATS_GASTO.forEach(c=>t[c.k]+=g[c.k]);}); return t;};
+            const totalDe=t=>CATS_GASTO.reduce((s,c)=>s+t[c.k],0);
+            const yr=String(gAnio);
+            const idxs=gMes<0?todos:[gMes];
+            const tot=sumar(yr,idxs), TT=totalDe(tot);
+            const pie=CATS_GASTO.map(c=>({name:c.n,value:tot[c.k],color:c.c})).filter(x=>x.value>0);
+            const barras=meses.map((m,i)=>({mes:m,...gastoCats(yr,i)}));
+            const porAnio=anios.map(y=>{const t=sumar(y,todos), T=totalDe(t); const o={anio:y}; CATS_GASTO.forEach(c=>o[c.k]=T?Math.round(t[c.k]/T*1000)/10:0); o.T=T; return o;}).filter(o=>o.T>0);
+            const selStyle={padding:"6px 10px",borderRadius:8,border:"1px solid var(--border)",fontFamily:"var(--font)",fontSize:14};
+            return <>
+              <div className="sh"><span className="st">Gastos por rubro</span><span className="ss">Proveedores, SUBATIR, sueldos, DGI, gastos fijos y alquiler</span></div>
+              <div className="card" style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
+                <label className="flabel" style={{margin:0}}>Año
+                  <select value={gAnio} onChange={e=>setGAnio(+e.target.value)} style={{...selStyle,marginLeft:8}}>{anios.map(y=><option key={y} value={y}>{y}</option>)}</select>
+                </label>
+                <label className="flabel" style={{margin:0}}>Período
+                  <select value={gMes} onChange={e=>setGMes(+e.target.value)} style={{...selStyle,marginLeft:8}}>
+                    <option value={-1}>Año completo</option>{meses.map((m,i)=><option key={m} value={i}>{m}</option>)}
+                  </select>
+                </label>
+                <div style={{marginLeft:"auto",textAlign:"right"}}><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TT?fmtM(TT):"sin datos"}</div></div>
+              </div>
+
+              <div className="card" style={{marginTop:12}}>
+                <div className="ctitle">Distribución por rubro</div>
+                {pie.length===0?<div className="tsm">No hay gastos cargados para este período.</div>:
+                <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"center"}}>
+                  <div style={{flex:"1 1 280px",minWidth:260,height:300}}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={pie} dataKey="value" nameKey="name" innerRadius={60} outerRadius={110} paddingAngle={2}>
+                          {pie.map((p,j)=><Cell key={j} fill={p.color}/>)}
+                        </Pie>
+                        <Tooltip formatter={v=>fmtM(v)}/>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div style={{flex:"1 1 240px"}}>
+                    {CATS_GASTO.map(c=>{const v=tot[c.k]; const p=TT?v/TT*100:0; return <div key={c.k} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid var(--border)"}}>
+                      <span style={{width:12,height:12,borderRadius:3,background:c.c,flex:"0 0 auto"}}/>
+                      <span style={{flex:1}}>{c.n}</span>
+                      <span className="tsm">{fmtM(v)}</span>
+                      <b style={{minWidth:54,textAlign:"right"}}>{fmt(p,1)}%</b>
+                    </div>;})}
+                  </div>
+                </div>}
+              </div>
+
+              <div className="card" style={{marginTop:12}}>
+                <div className="ctitle">Mes a mes — {yr}</div>
+                <div style={{width:"100%",height:320}}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={barras}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false}/>
+                      <XAxis dataKey="mes"/>
+                      <YAxis tickFormatter={v=>fmtM(v)} width={80}/>
+                      <Tooltip formatter={v=>fmtM(v)}/>
+                      <Legend/>
+                      {CATS_GASTO.map(c=><Bar key={c.k} dataKey={c.k} name={c.n} stackId="g" fill={c.c}/>)}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="tsm" style={{marginTop:6}}>Los meses sin barra no tienen datos cargados.</div>
+              </div>
+
+              <div className="card" style={{marginTop:12}}>
+                <div className="ctitle">Comparativo por año (% del total anual)</div>
+                <div style={{width:"100%",height:300}}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={porAnio} layout="vertical" margin={{left:20,right:20}}>
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false}/>
+                      <XAxis type="number" domain={[0,100]} tickFormatter={v=>v+"%"}/>
+                      <YAxis type="category" dataKey="anio" width={60}/>
+                      <Tooltip formatter={v=>fmt(v,1)+"%"}/>
+                      <Legend/>
+                      {CATS_GASTO.map(c=><Bar key={c.k} dataKey={c.k} name={c.n} stackId="p" fill={c.c}/>)}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="card tw" style={{marginTop:12}}><table>
+                <thead><tr><th>Rubro</th><th>{gMes<0?"Año "+yr:meses[gMes]+" "+yr}</th><th>%</th>{anios.map(y=><th key={y}>{y} (%)</th>)}</tr></thead>
+                <tbody>{CATS_GASTO.map(c=>{const o=porAnio.find(x=>x.anio===String(gAnio)); return <tr key={c.k}>
+                  <td><span style={{display:"inline-block",width:10,height:10,borderRadius:2,background:c.c,marginRight:6}}/>{c.n}</td>
+                  <td>{fmtM(tot[c.k])}</td>
+                  <td>{TT?fmt(tot[c.k]/TT*100,1):"—"}%</td>
+                  {anios.map(y=>{const x=porAnio.find(z=>z.anio===y); return <td key={y}>{x?fmt(x[c.k],1)+"%":"sin datos"}</td>;})}
+                </tr>;})}</tbody>
+              </table></div>
+              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad, otros y comisión de bancos. Proveedores = compras a Estuario y Jaspe. Solo cuentan los meses con datos cargados.</div>
+            </>;
+          })()}
+        </div>}
         {tab==="historial"&&<div className="gap">
           <div className="abar"/>
           <div className="sh"><span className="st">Historial mes a mes</span>
