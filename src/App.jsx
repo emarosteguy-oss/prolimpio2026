@@ -396,13 +396,22 @@ const clasifPago = p => {
   if(/cr[eé]dito|cuota|candela|plazo/.test(t)) return "fijos";
   return "prov";
 };
+// Valores de la planilla de flujo (hoja "Deudas Generadas Proveedores"): compras SUBATIR, total proveedores y pagos a personal (Susana Candela). Jul-dic 2026 aún no están en la planilla.
+const PLAN_GASTOS = {
+  "2022": { subatir:[null,373421,655114,240629,282537,264063,292365,362998,325450,356159,320373,430473], prov:[null,112863,352091,208537,186691,199512,155699,170382,179276,123907,239031,317454], susana:[66825,70875,8100,71588,61438,60300,20250,41500,41500,41500,null,40120] },
+  "2023": { subatir:[712750,560058,441516,367233,333616,388515,324461,411120,298430,309035,302344,454833], prov:[537501,241911,180086,191389,211416,230650,259743,123472,187026,201417,192640,259043], susana:[null,20000,null,20000,3000,20000,8000,19300,35300,28350,28350,68000] },
+  "2024": { subatir:[406758,402779,428820,558450,427751,544331,384197,427456,505152,496743,549099,640672], prov:[254526,247053,321192,314641,218268,356334,316918,359248,157593,257967,347312,501167], susana:[28000,28400,8100,44635,0,0,0,10000,0,40000,8700,8700] },
+  "2025": { subatir:[577448,675726,1072517,596520,479212,569920,449773,691744,493523,556379,730783,787248], prov:[288559,432120,320018,318295,304698,308550,371097,504094,528867,487121,462275,594930], susana:[51034,0,0,0,0,5231,5231,0,24749,0,null,19656] },
+  "2026": { subatir:[604668,1077444,731833,640830,441623,793483,null,null,null,null,null,null], prov:[692614,487969,758328,415078,514434,626997,null,null,null,null,null,null], susana:[null,null,20000,23500,null,null,null,null,null,null,null,null] },
+};
 const tieneHistorial = (yr,i) => GASTOS.empleados[yr]?.[i]!=null || COMPRAS_SUBATIR[yr]?.[i]!=null || GASTOS.alquiler[yr]?.[i]!=null;
 const gastoCats = (yr,i,pagos=[]) => {
   const t={prov:0,subatir:0,sueldos:0,dgi:0,comision:0,fijos:0,alq:0};
   if(tieneHistorial(yr,i)){
-    t.prov=(COMPRAS_ESTUARIO[yr]?.[i]||0)+(COMPRAS_JASPE[yr]?.[i]||0);
-    t.subatir=COMPRAS_SUBATIR[yr]?.[i]||0;
-    t.sueldos=GASTOS.empleados[yr]?.[i]||0;
+    const P=PLAN_GASTOS[yr]||{};
+    t.prov=P.prov?.[i]??((COMPRAS_ESTUARIO[yr]?.[i]||0)+(COMPRAS_JASPE[yr]?.[i]||0));
+    t.subatir=P.subatir?.[i]??(COMPRAS_SUBATIR[yr]?.[i]||0);
+    t.sueldos=(GASTOS.empleados[yr]?.[i]||0)+(P.susana?.[i]||0);
     t.dgi=GASTOS.iva[yr]?.[i]||0;
     t.comision=comisionBanco(yr,i)||0;
     t.fijos=(GASTOS.luz[yr]?.[i]||0)+(GASTOS.publicidad[yr]?.[i]||0)+(GASTOS.otros[yr]?.[i]||0);
@@ -2855,7 +2864,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <table><thead><tr><th>Concepto</th><th>Rubro</th><th>Monto</th><th>%</th></tr></thead>
                 <tbody>{filasDetalle.map((x,j)=><tr key={j}><td>{x.concepto}</td><td>{nombreRubro(x.rubro)}</td><td>{fmtM(x.monto)}</td><td>{fmt(totalDetalle?x.monto/totalDetalle*100:0,1)}%</td></tr>)}</tbody></table>
               </div>}
-              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Proveedores = compras a Estuario y Jaspe (años con historial) o pagos a proveedores de la planilla (nov y dic 2026). Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
+              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Proveedores y SUBATIR = totales de la planilla de flujo (2022 a jun 2026); nov y dic 2026 = pagos cargados en la planilla de pagos. Sueldos incluye pagos a Susana Candela. Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
             </>;
           })()}
         </div>}
