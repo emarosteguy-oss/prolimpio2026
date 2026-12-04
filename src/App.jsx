@@ -587,7 +587,6 @@ const PENDIENTES = [
   {mes:"2026-12",prov:"San Francisco",monto:53372,dia:11,tipo:"prov"},
   {mes:"2026-12",prov:"Atersa",monto:28729,dia:17,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:149163,dia:22,tipo:"cheque"},
-  {mes:"2026-12",prov:"SUBATIR",monto:160592,dia:8,tipo:"cheque"},
   {mes:"2026-12",prov:"Jaspe",monto:18621,dia:12,tipo:"prov"},
   {mes:"2026-12",prov:"Unimed",monto:14076,dia:14,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:172508,dia:15,tipo:"cheque"},
