@@ -588,7 +588,6 @@ const PENDIENTES = [
   {mes:"2026-12",prov:"San Francisco",monto:53372,dia:11,tipo:"prov"},
   {mes:"2026-12",prov:"Atersa",monto:28729,dia:17,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:160592,dia:8,tipo:"cheque"},
-  {mes:"2026-12",prov:"SUBATIR",monto:149163,dia:22,tipo:"cheque"},
   {mes:"2026-12",prov:"Jaspe",monto:18621,dia:12,tipo:"prov"},
   {mes:"2026-12",prov:"Unimed",monto:14076,dia:14,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:172508,dia:15,tipo:"cheque"},
@@ -602,12 +601,13 @@ const PENDIENTES = [
   {mes:"2027-01",prov:"Alido Valiero",monto:30332,dia:4,tipo:"prov"},
   {mes:"2027-01",prov:"SUBATIR — pedido semanal + extra verano",monto:324081,dia:10,tipo:"cheque"}, // planilla 23/11 (antes 329.157; baja de 5.076 por nota de crédito)
   {mes:"2027-01",prov:"Estuario Platino",monto:85084,dia:13,tipo:"prov"},
+  {mes:"2027-01",prov:"SUBATIR (cheque 17/01, planilla MAGNAFIL)",monto:148053,dia:17,tipo:"cheque"},
   {mes:"2027-01",prov:"Enjoy vía SUBATIR — cheque 20/01 (2/3)",monto:95819,dia:20,tipo:"cheque"},
   {mes:"2027-01",prov:"Intex vía SUBATIR — cheque 30/01 (2/3)",monto:127780,dia:30,tipo:"cheque"},
-  {mes:"2027-01",prov:"SUBATIR (planilla 25/11)",monto:158881,tipo:"cheque"},
+  {mes:"2027-01",prov:"SUBATIR (planilla 25/11)",monto:158881,dia:9,tipo:"cheque"},
   {mes:"2027-01",prov:"UNIMED (planilla 25/11)",monto:62074,tipo:"prov"},
   {mes:"2027-03",prov:"Plazo fijo (corrido de diciembre)",monto:313000,dia:20,tipo:"plazo"},
-  {mes:"2027-02",prov:"Enjoy vía SUBATIR — cheque 20/02 (3/3)",monto:95818,dia:20,tipo:"cheque"},
+  {mes:"2027-02",prov:"Enjoy vía SUBATIR — cheque 20/02 (3/3)",monto:95819,dia:20,tipo:"cheque"},
   {mes:"2027-02",prov:"Intex vía SUBATIR — cheque 28/02 (3/3)",monto:127780,dia:28,tipo:"cheque"}
 ];
 // Gastos operativos ya programados en la planilla (TOTAL GASTOS sin cuotas de créditos). idx 9 = Oct-26
