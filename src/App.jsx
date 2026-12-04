@@ -1871,7 +1871,8 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
   // saldo estimado de hoy
   const saldoHoy=(()=>{const desde=caja.saldoFecha||"0000"; const dTs=caja.saldoTs||""; const posterior=x=>dTs&&x.ts?x.ts>dTs:x.fecha>desde;
     const cta=x=>{const c=String(x.cuenta||x.cta||"").toLowerCase(); return c.startsWith("brou")?"brou":c.startsWith("efectivo")?"efectivo":c.startsWith("otro")?"otro":"sant";};
-    const movs=[...sheetDepositos.filter(posterior).map(d=>({m:+d.monto||0,c:cta(d)})),...sheetCierres2.filter(c=>c.deposito&&posterior(c)).map(c=>({m:+c.deposito||0,c:"sant"})),
+    const depsSaldo=[...sheetDepositos,...DEPOSITOS_CLAUDE.filter(c=>!sheetDepositos.some(d=>Math.abs(Number(d.monto)-c.monto)<=1&&String(d.fecha).slice(0,10)===c.fecha))];
+    const movs=[...depsSaldo.filter(posterior).map(d=>({m:+d.monto||0,c:cta(d)})),...sheetCierres2.filter(c=>c.deposito&&posterior(c)).map(c=>({m:+c.deposito||0,c:"sant"})),
       ...sheetPagos.filter(posterior).map(p=>({m:-(+p.monto||0),c:cta(p),pago:true})),...sheetRetiros.filter(r=>r.ts?posterior(r):r.fecha>desde).map(r=>({m:-(Number(r.monto)||0),c:cta(r),ret:true}))];
     const suma=f=>movs.filter(f).reduce((s,x)=>s+x.m,0);
     const brou=(+caja.brou||0)+suma(x=>x.c==="brou"), sant=(+caja.santUyu||0)+suma(x=>x.c==="sant"), usd=(+caja.santUsd||0)*(+caja.tc||0);
