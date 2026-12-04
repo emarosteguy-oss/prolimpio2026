@@ -292,6 +292,7 @@ const PAGOS_CLAUDE = [
 ];
 // Acreditaciones de tarjetas vistas en las capturas de los bancos (se suman a la hoja Depositos si no están)
 const DEPOSITOS_CLAUDE = [
+  {fecha:"2026-12-04",tipo:"Tarjetas",cuenta:"Santander",monto:60000,ts:"2026-12-04T12:00:00.000Z",obs:"Abono de tarjetas de la venta del 03/12 (dato de Esteban, casi 60.000; entra hoy)"},
   {fecha:"2026-10-14",tipo:"Tarjetas",cuenta:"Santander",monto:30364,obs:"Abono pago a proveedores (captura)"},
   {fecha:"2026-10-15",tipo:"Tarjetas",cuenta:"Santander",monto:39052,obs:"Abono pago a proveedores (captura)"},
   {fecha:"2026-10-15",tipo:"Tarjetas",cuenta:"Santander",monto:349,obs:"Abono pago a proveedores (captura)"},
