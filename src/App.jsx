@@ -230,8 +230,8 @@ const RETIROS_CLAUDE = [
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
   {fecha:"2026-12-04",clave:"fijo|2026-12|Sueldos de noviembre",concepto:"Sueldos de noviembre",monto:141273,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"Santander",obs:"captura Santander 04/12 (DB. PAGO SUELDOS)"},
-  {fecha:"2026-12-02",clave:"fijo|2026-12|Alquiler diciembre",concepto:"Alquiler diciembre (Ana Merlo)",monto:65370,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"BROU",obs:"TRF. E-BROU OTROS 02/12"},
-  {fecha:"2026-12-02",clave:"fijo|2026-12|OSE del local",concepto:"OSE del local",monto:4262,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"BROU",obs:"PAGO SERVICIOS OSE 02/12 (local)"},
+  {fecha:"2026-12-02",clave:"fijo|2026-12|Alquiler",concepto:"Alquiler diciembre (Ana Merlo)",monto:65370,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"BROU",obs:"TRF. E-BROU OTROS 02/12"},
+  {fecha:"2026-12-02",clave:"fijo|2026-12|OSE y Antel",concepto:"OSE del local",monto:4262,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"BROU",obs:"PAGO SERVICIOS OSE 02/12 (local)"},
   {fecha:"2026-12-03",clave:"fijo|2026-12|Contador del comercio (otros gastos)",concepto:"Contador del comercio (otros gastos)",monto:9000,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"Santander",obs:"TRANSFERENCIA SPI ENVIADA 03/12"},
   {fecha:"2026-12-02",clave:"cheque|2026-11|SUBATIR cheque clearing 02/12|159301",concepto:"SUBATIR cheque clearing 02/12 (factura a confirmar)",monto:159301,mes:"2026-11",ts:"2026-12-02T12:00:00.000Z",cuenta:"Santander",obs:"DEBITO POR CHEQUE CLEARING 02/12 (Santander); SUBATIR por patrón de clearings, factura por confirmar"},
   {fecha:"2026-12-01",clave:"cheque|2026-11|SUBATIR cheque clearing 01/12|162542",concepto:"SUBATIR cheque clearing 01/12 (factura a confirmar)",monto:162542,mes:"2026-11",ts:"2026-12-01T12:30:00.000Z",cuenta:"Santander",obs:"debitado 01/12 por clearing; SUBATIR, factura por confirmar"},
