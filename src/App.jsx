@@ -166,8 +166,8 @@ const VENTAS_DIA_PLANILLA = [
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
 const RETIROS_CLAUDE = [
-  {fecha:"2026-12-04",monto:373.77,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio MOLINO GUIDO 04/12 (compra personal con tarjeta BROU; aparece dos veces, a confirmar si es duplicado)"},
-  {fecha:"2026-12-04",monto:373.77,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio MOLINO GUIDO 04/12 (segunda línea, a confirmar si es duplicado)"},
+  {fecha:"2026-12-04",monto:373.77,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio MOLINO GUIDO 04/12 (retiro personal con tarjeta BROU; confirmado por Esteban, son dos retiros)"},
+  {fecha:"2026-12-04",monto:373.77,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio MOLINO GUIDO 04/12 (segundo retiro personal con tarjeta BROU; confirmado por Esteban)"},
   {fecha:"2026-12-04",monto:392.46,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio ZENIT SAN JOSE 04/12 (compra personal con tarjeta BROU)"},
   {fecha:"2026-12-04",monto:1258.64,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio SUPERMERCADO 04/12 (compra personal con tarjeta BROU)"},
   {fecha:"2026-12-04",monto:78.69,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio ESTACION ANCAP 04/12 (compra personal con tarjeta BROU)"},
