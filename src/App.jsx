@@ -793,6 +793,7 @@ Papeles posibles:
 2) "Z de Caja" (ticket térmico): líneas Efectivo, VISA, MASTERCARD, OCA, MAESTRO u otras tarjetas.
 3) "Desglose de Valores en Caja por Forma de Pago" (hoja A4 del ERP). Sección "1-Efectivo $": entradas "E-Ticket Contado"/"E-Factura Contado" (ventas en efectivo del ERP), "7 Apertura De Caja", "11 Ingreso De Pos"; salidas: gastos y retiros (Movimiento De Caja con conceptos como Arreglo, Adelanto, Retiro, Gasto Recibo, Regalo), "0 Deposito:DE" (depósito al banco); "Saldo" final. Sección "21-Pos Alambrico Manual": ventas con tarjeta en el ERP (restar devoluciones), usar su Saldo. Si esa sección NO aparece en la hoja, tarjetaErp es 0 (no uses el Saldo de la sección Efectivo ni las tarjetas del POS).
 4) Boleta de depósito del banco (MONTO).
+Reglas: ventaPos es solo la "Venta Total" del Y de Caja (o Efectivo + Tarjetas de su Forma Pago); NUNCA le sumes el desglose del ERP ni montos de los Z. efectivoPos es el "Efectivo" de la Forma Pago del Y (no el Saldo ni la Caja Final). efectivoContado es la "Caja Final--Caj Efectivo" del Y. diferencia es la "Diferencias--Si Efectivo" del Y (negativa si falta). Si un número no se lee con seguridad, ponelo null antes que adivinarlo.
 Devolvé SOLO un JSON entre <json> y </json> con estas claves numéricas (null si no aparece): ventaPos, efectivoPos, tarjetasPos, visa, mastercard, oca, maestro, otrasTj (para cada marca tomá el importe que está en la MISMA línea que su nombre en el Z de Caja; CABAL, TARJETA D y otras van sumadas en otrasTj), aperturaPos, salidaPos (positivo), saldoSistema, efectivoContado, diferencia, aperturaErp (la línea "Apertura De Caja" del desglose del ERP; NO es el "Ingreso De Pos"), ventasErp (suma SOLO de E-Ticket/E-Factura Contado en efectivo; un "Recibo" es cobro de un crédito y NO es venta), tarjetaErp (el Saldo de la sección "Pos Alambrico Manual"; si no hay esa sección va 0; NUNCA el subtotal de salidas), gastosEf (si un "Recibo" y un "Gasto Recibo" del mismo cliente tienen el mismo monto se compensan y no se cuentan; suma de TODAS las otras salidas de efectivo del ERP que NO son el depósito —el "0 Deposito:DE" o el Movimiento De Caja por el mismo monto del depósito NO es gasto—: Gasto Recibo, Movimiento De Caja, etc.; comprobá que apertura + ventas + ingreso de POS − gastosEf − depósito = saldo), deposito, saldoErp, credito (el "Credito de la casa" de la Forma Pago del Y de Caja o del Z de Caja; null si no aparece); y además "fecha" (AAAA-MM-DD), "cajero" (solo el nombre, tomado de la línea "Cajero: N-Nombre" del ticket Y de Caja o Z de Caja; NUNCA el nombre de un cliente del desglose del ERP) y "gastosDetalle" (UN SOLO TEXTO, no lista: concepto y monto de cada gasto separados por punto y coma). No agregues explicaciones.`;
 // Junta las fotos del cierre en una sola imagen liviana para el mail (se guarda en la planilla de cierres, columnas AA en adelante)
 const fotoParaMail = async (urls) => {
@@ -842,20 +843,29 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
     return JSON.parse((m[1]||m[0]).replace(/```json|```/g,"").trim());
   };
   let chicas=null;
+  // Una lectura solo se acepta si cuadra con los controles del formulario; si no, se prueba otro modelo
+  let mejor=null;
+  const evaluar=(datos,model)=>{ const malos=chequearCierre(datos).filter(x=>!x.ok);
+    if(!malos.length) return {ok:true,datos,modelo:model,errores};
+    errores.push(`${model.replace(":free","")}: ${malos.length} control(es) no cuadran`);
+    if(!mejor||malos.length<mejor.malos) mejor={datos,modelo:model,malos:malos.length};
+    return null; };
   for(const model of modelos){
     const nom=model.replace(":free",""); const esPago=!model.endsWith(":free");
     if(esPago&&sinSaldo) continue;
-    try{ onEstado&&onEstado(`Leyendo con ${nom}…`); return {ok:true,datos:await pedir(model,fotos),modelo:model,errores}; }
+    try{ onEstado&&onEstado(`Leyendo con ${nom}…`); const res=evaluar(await pedir(model,fotos),model); if(res) return res; continue; }
     catch(e1){
       if(cancelado) return {ok:false,error:"Lectura cancelada",errores:[...errores,"Cancelada por el usuario"]};
       const m1=String(e1.message||e1);
       if(esPago&&/credit|insufficient|402|balance|payment/i.test(m1)){ sinSaldo=true; errores.push(`${nom}: la cuenta de OpenRouter no tiene saldo para modelos pagos`); continue; }
       if(/45 segundos|rate-limit|rate limit|agentic|ResourceExhausted|limit reached|429|not a valid model|No endpoints/i.test(m1)){ errores.push(`${nom}: ${m1}`); continue; }
       try{ onEstado&&onEstado(`Reintentando ${nom} con foto más chica…`); if(!chicas) chicas=await Promise.all(fotos.map(u=>achicarFoto(u,1100)));
-        return {ok:true,datos:await pedir(model,chicas),modelo:model,errores}; }
+        const res2=evaluar(await pedir(model,chicas),model); if(res2) return res2; continue; }
       catch(e2){ if(cancelado) return {ok:false,error:"Lectura cancelada",errores:[...errores,"Cancelada por el usuario"]}; errores.push(`${nom}: ${String(e2.message||e2)}`); }
     }
   }
+  // ningún modelo logró cuadrar: se devuelve la lectura con menos controles fallidos, marcada para revisar
+  if(mejor) return {ok:true,datos:mejor.datos,modelo:mejor.modelo,errores,aviso:true};
   return {ok:false,error:errores.length?errores[errores.length-1]:"sin modelos",errores,fuente,modelos,sinSaldo};
 };
 const sha256 = async (s) => { const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""); };
@@ -1658,7 +1668,8 @@ export default function App(){
     if(d.credito!=null&&!isNaN(Number(d.credito))&&Number(d.credito)>0&&!nC(n.credito)) n.credito=String(Math.abs(Number(d.credito)));
     if(d.cajero) n.cajero=cajeraConocida(d.cajero);
     if(d.gastosDetalle) n.gastosDetalle=textoGastos(d.gastosDetalle);
-    setCjF(n); setLeido({modelo:r.modelo}); showToast("✓ Foto leída: revisá los números");
+    setCjF(n); setLeido({modelo:r.modelo,aviso:!!r.aviso});
+    if(r.aviso) showToast("⚠ La foto no cuadra en algún control: revisá los números antes de guardar","er"); else showToast("✓ Foto leída: revisá los números");
   };
   // Datos que vienen del "Lector de cierres" (página de Claude): link #cierre=CODIGO o código pegado
   const aplicarCodigoLector = (code) => {
