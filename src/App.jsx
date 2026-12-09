@@ -237,6 +237,7 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-08",clave:"pend|2026-12|Alido Valiero|30332",concepto:"Alido Valiero (4/12)",monto:30332,mes:"2026-12",ts:"2026-12-08T12:00:00.000Z",cuenta:"Santander",obs:"pagado según Esteban 09/12; sale entre la captura del 07/12 y la de hoy"},
   {fecha:"2026-12-04",clave:"fijo|2026-12|Sueldos de noviembre",concepto:"Sueldos de noviembre",monto:141273,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"Santander",obs:"captura Santander 04/12 (DB. PAGO SUELDOS)"},
   {fecha:"2026-12-02",clave:"fijo|2026-12|Alquiler",concepto:"Alquiler diciembre (Ana Merlo)",monto:65370,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"BROU",obs:"TRF. E-BROU OTROS 02/12"},
   {fecha:"2026-12-02",clave:"fijo|2026-12|OSE y Antel",concepto:"OSE del local",monto:4262,mes:"2026-12",ts:"2026-12-04T09:50:00.000Z",cuenta:"BROU",obs:"PAGO SERVICIOS OSE 02/12 (local)"},
