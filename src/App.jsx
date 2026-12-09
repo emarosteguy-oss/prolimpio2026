@@ -840,8 +840,8 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
     let r; try{ r=await fetch("https://openrouter.ai/api/v1/chat/completions",{signal:ctrl.signal,method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${orKey}`,"HTTP-Referer":"https://emarosteguy-oss.github.io/prolimpio2026/","X-Title":"PROlimpio Durazno"},
       body:JSON.stringify({model,temperature:0,max_tokens:1500,messages:[{role:"user",content:[{type:"text",text:PROMPT_CIERRE},...imgs.map(u=>({type:"image_url",image_url:{url:u}}))]}]})}); }
     catch(e){ clearTimeout(to); throw new Error(cancelado?"cancelado":"no respondió en 45 segundos"); }
+    let d={}; try{d=await r.json();}catch(e){ clearTimeout(to); if(cancelado) throw new Error("cancelado"); throw new Error("no respondió en 45 segundos"); }
     clearTimeout(to);
-    let d={}; try{d=await r.json();}catch(e){}
     if(!r.ok||d.error){ const raw=d?.error?.metadata?.raw; let det=d?.error?.message||("HTTP "+r.status); if(raw) det+=" · "+String(typeof raw==="string"?raw:JSON.stringify(raw)).slice(0,140); if(d?.error?.metadata?.provider_name) det+=" ["+d.error.metadata.provider_name+"]"; throw new Error(det); }
     const t=d?.choices?.[0]?.message?.content||""; const m=t.match(/<json>([\s\S]*?)<\/json>/i)||t.match(/\{[\s\S]*\}/);
     if(!m) throw new Error("respondió sin datos: "+t.slice(0,80));
