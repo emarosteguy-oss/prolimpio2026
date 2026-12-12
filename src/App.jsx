@@ -419,6 +419,7 @@ const clasifPago = p => {
   if(/sueldo|bps|aguinaldo/.test(t)) return "sueldos";
   if(/alquiler/.test(t)) return "alq";
   if(/comisi/.test(t)) return "comision";
+  if(/\bluz\b|\bute\b|\bose\b|antel/.test(t)) return "fijos"; // servicios del local (luz, agua, teléfono): gasto fijo, no proveedor
   if(/^fijo\|/.test(p.clave||"")) return "fijos";
   if(/cr[eé]dito|cuota|candela|plazo/.test(t)) return "fijos";
   return "prov";
