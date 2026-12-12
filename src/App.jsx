@@ -323,7 +323,8 @@ const DEPOSITOS_CLAUDE = [
   {fecha:"2026-10-23",tipo:"Tarjetas",cuenta:"Santander",monto:22031,obs:"Acreditación de tarjetas (diferencia de saldo)"},
 ];
 // Tickets del mes en curso (planilla "Analisis tickets")
-const TK_CURSO = { mes:9, anio:2026, hasta:"12/10", cantidad:827, promedio:680.11, dias:10 };
+// Mes en curso: diciembre 2026 todavía sin tickets en la planilla (se completa cuando Esteban pase cantidad y promedio)
+const TK_CURSO = { mes:11, anio:2026, hasta:"12/12", cantidad:null, promedio:null, dias:null };
 const TK=[
   {mes:"Ene",c23:1858,p23:632,c24:1754,p24:651.1,c25:2333,p25:727,c26:2695,p26:699},
   {mes:"Feb",c23:1448,p23:583,c24:1533,p24:645.6,c25:1974,p25:676,c26:1985,p26:689},
@@ -2144,7 +2145,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div className="card"><div className="ctitle">Valor prom. ticket 2026</div><div className="cval">${fmt(pvTk,0)}</div><div className="csub">Prom Ene–Set 2026</div><div className="delta wr">Inflación ~7%</div></div>
           </div>
           {(()=>{const t=TK_CURSO, r=TK[t.mes]||{}, k=String(t.anio-1).slice(2), cPrev=r["c"+k], pPrev=r["p"+k], dPrev=DIAS_HABILES[String(t.anio-1)]?.[MES3[t.mes]];
-            if(!cPrev||!dPrev||r["c"+String(t.anio).slice(2)]!=null) return null;
+            if(!cPrev||!dPrev||t.cantidad==null||t.promedio==null||!t.dias||r["c"+String(t.anio).slice(2)]!=null) return null;
             const xd=t.cantidad/t.dias, xdPrev=cPrev/dPrev, dC=pct(xd,xdPrev), dP=pct(t.promedio,pPrev);
             return <div className="card" style={{borderLeft:"4px solid #E84400"}}><div className="ctitle">{MESES[t.mes]} {t.anio} en curso (al {t.hasta}, {t.dias} días)</div>
               <div className="grid2" style={{marginTop:8}}>
