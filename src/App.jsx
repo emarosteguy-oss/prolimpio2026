@@ -237,6 +237,7 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-09",clave:"pend|2026-12|San Francisco|53372",concepto:"San Francisco (Plaza Distribuidora)",monto:53372,mes:"2026-12",ts:"2026-12-09T12:00:00.000Z",cuenta:"Santander",obs:"TRF enviada 09/12 a Plaza Distribuidora San Francisco (monto de la captura cortado; se usa el de la planilla), confirmado por Esteban"},
   {fecha:"2026-12-11",clave:"pend|2026-12|Estuario Platino|63310",concepto:"Estuario Platino",monto:63310,mes:"2026-12",ts:"2026-12-11T12:00:00.000Z",cuenta:"Santander",obs:"débito TMAGNAFIL SAS PEOLIMPIO 11/12 (63.310), confirmado por Esteban"},
   {fecha:"2026-12-11",clave:"pend|2026-12|Würth|16115",concepto:"Würth",monto:16115,mes:"2026-12",ts:"2026-12-11T12:00:00.000Z",cuenta:"Santander",obs:"TRF instantánea enviada 11/12 (WHURT DEL URUGUAY, 16.115)"},
   {fecha:"2026-12-11",clave:"pend|2026-12|Jaspe|18621",concepto:"Jaspe",monto:18621,mes:"2026-12",ts:"2026-12-11T12:00:00.000Z",cuenta:"Santander",obs:"TRF instantánea enviada 11/12 (JASPE, 18.621)"},
