@@ -40,7 +40,7 @@ const CSS = `
   .sync-dot.orange{background:#ffa500;box-shadow:0 0 7px #ffa500;animation:pulse 1s infinite}
   .sync-dot.red{background:#DC2626;box-shadow:0 0 7px #DC2626}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-  .nav{display:flex;gap:4px;padding:10px 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .nav{display:flex;gap:4px;padding:10px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:0;z-index:20;background:var(--bg)} /* las pestañas quedan arriba al bajar en el celular */
   .nav::-webkit-scrollbar{display:none}
   .nav-btn{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:#FFFFFF;color:var(--text2);font-family:var(--font);font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
   .nav-btn:hover{background:#FFE8D6;color:var(--text)}
@@ -2017,7 +2017,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
       </header>
       {!token&&pideToque&&<div onClick={handleLogin} style={{cursor:"pointer",margin:"8px 16px 0",padding:"12px 14px",borderRadius:12,background:"#e84400",color:"#fff",fontWeight:700,textAlign:"center"}}>🔄 Tocá acá para reconectar con Google</div>}
       {!modoCaja&&<nav className="nav">
-        {TABS.map(n=><button key={n.id} className={`nav-btn${tab===n.id?" active":""}`} onClick={()=>setTab(n.id)}>{n.label}</button>)}
+        {TABS.map(n=><button key={n.id} className={`nav-btn${tab===n.id?" active":""}`} onClick={()=>{setTab(n.id);try{window.scrollTo({top:0});}catch(e){}}}>{n.label}</button>)}
       </nav>}
       <main style={{paddingBottom:48,paddingTop:6}}>
 
