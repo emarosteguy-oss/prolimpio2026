@@ -2352,9 +2352,9 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div className="card">
               <label style={{display:"flex",gap:8,alignItems:"center",marginBottom:12,fontSize:".95rem"}}><input type="checkbox" checked={visionPago} onChange={e=>{const v=e.target.checked;setVisionPago(v);try{localStorage.setItem("prolimpio_vision_pago",v?"si":"no");}catch(x){}}}/> Leer fotos primero con modelo pago (Gemini Flash, menos de 1 centavo por cierre; solo cobra si cargaste saldo en OpenRouter)</label>
               <div className="fg">
-                <div className="fl"><label className="flabel">ID de la planilla de cierres (ya viene cargado)</label><input type="text" className="finput" value={sidCierres} onChange={e=>setSidCierres(e.target.value.trim())} placeholder={SHEET_CIERRES}/></div>
+                <details style={{gridColumn:"1/-1"}}><summary className="tsm" style={{cursor:"pointer"}}>Avanzado: planilla de cierres</summary><div className="fl" style={{marginTop:8}}><label className="flabel">ID de la planilla de cierres (ya viene cargado)</label><input type="text" className="finput" value={sidCierres} onChange={e=>setSidCierres(e.target.value.trim())} placeholder={SHEET_CIERRES}/></div>
+              <button className="btn btn-s" style={{marginTop:10}} onClick={()=>{try{localStorage.setItem("prolimpio_sheet_cierres",sidCierres);}catch(e){} showToast("✓ Guardado en este equipo"); if(token) loadCierres2(token);}}>Guardar ID</button></details>
               </div>
-              <button className="btn btn-s" style={{marginTop:10}} onClick={()=>{try{localStorage.setItem("prolimpio_sheet_cierres",sidCierres);}catch(e){} showToast("✓ Guardado en este equipo"); if(token) loadCierres2(token);}}>Guardar ID</button>
               <div className="tsm" style={{marginTop:8}}>Los cierres se guardan en la planilla "PROlimpio Durazno – Cierres" (compartida con durazno@prolimpio.com.uy); tu planilla principal queda privada. No hace falta tocar este campo.</div>
               <div className="fg" style={{marginTop:14}}>
                 <div className="fl"><label className="flabel">PIN para el modo caja (4 números)</label><input type="password" inputMode="numeric" maxLength={4} className="finput" value={pinIn} onChange={e=>setPinIn(e.target.value.replace(/\D/g,""))}/></div>
