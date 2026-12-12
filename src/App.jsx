@@ -1722,7 +1722,9 @@ export default function App(){
     if(!tk){ GUARDANDO_CIERRE=false; setSyncStatus("disconnected"); setPideToque(true); showToast("Se venció el permiso de Google: tocá «Conectar» arriba y después Guardar de nuevo (los números no se pierden)","er"); return; }
     let okS=await gapi_ensure_sheet(tk,"CierresCaja",HEAD_CIERRES,sid);
     if(!okS&&GAPI_ULTIMO===401){ borrarTok(); tk=await renovarToken(); if(tk) okS=await gapi_ensure_sheet(tk,"CierresCaja",HEAD_CIERRES,sid); }
-    const fila=[cjF.fecha,cjF.cajero||"",...CIERRE_CAMPOS.map(([k])=>nC(cjF[k])==null?"":String(nC(cjF[k]))),String(nC(cjF.credito)||0),String(nC(cjF.transferencia)||0),textoGastos(cjF.gastosDetalle),cjF.obs||"",new Date().toISOString()];
+    const obsLimpia=String(cjF.obs||"").replace(new RegExp("^"+AVISO_NO_CUADRA+"[^|]*\\|?\\s*"),"").trim();
+    const obsFila=malos.length? `${AVISO_NO_CUADRA} (${malos.length} control${malos.length>1?"es":""}): ${malos.map(x=>x.txt).join("; ")}${obsLimpia?" | "+obsLimpia:""}` : obsLimpia;
+    const fila=[cjF.fecha,cjF.cajero||"",...CIERRE_CAMPOS.map(([k])=>nC(cjF[k])==null?"":String(nC(cjF[k]))),String(nC(cjF.credito)||0),String(nC(cjF.transferencia)||0),textoGastos(cjF.gastosDetalle),obsFila,new Date().toISOString()];
     // foto liviana para el mail, partida en pedazos de 45.000 caracteres (límite de una celda)
     try{ const b64=await fotoParaMail(fotos); if(b64 && okS){ const partes=b64.match(/.{1,45000}/g)||[];
         const meta=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}?fields=sheets.properties(sheetId,title,gridProperties.columnCount)`,{headers:{Authorization:`Bearer ${tk}`}}).then(r=>r.json());
@@ -2294,7 +2296,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
 
             {!modoCaja&&ord.length>0&&<div className="card tw"><table><thead><tr><th>Día</th><th>Cajera</th><th>Venta POS</th><th>Crédito</th><th>Transf.</th><th>Depósito</th><th>Dif.</th><th></th></tr></thead>
               <tbody>{ord.slice(0,15).map(c=>{const d=difCierre(c);return <tr key={c._i}><td style={{fontWeight:600}}>{fCorta(c.fecha)}</td><td>{c.cajero||"—"}</td><td>{fmtM(c.ventaPos||0)}</td><td>{c.credito?fmtM(c.credito):"—"}</td><td>{c.transferencia?fmtM(c.transferencia):"—"}</td><td>{c.deposito?fmtM(c.deposito):"—"}</td>
-                <td>{d!=null?<span className={`tag ${Math.abs(d)<=50?"tg":Math.abs(d)<=300?"ty":"tr"}`}>{d>0?"+":""}{d}</span>:"—"}</td>
+                <td>{d!=null?<span className={`tag ${Math.abs(d)<=50?"tg":Math.abs(d)<=300?"ty":"tr"}`}>{d>0?"+":""}{d}</span>:"—"}{(()=>{const m=noCuadra(c);return m.length?<span className="tag ty" style={{marginLeft:4,cursor:"help"}} title={m.map(x=>x.txt).join("\n")} onClick={()=>showToast("No cuadra: "+m.map(x=>x.txt).join("; "))}>no cuadra</span>:null;})()}</td>
                 <td><button onClick={()=>borrarCierre2(c._i)} style={{background:"rgba(232,68,0,0.12)",border:"none",color:"#C2410C",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.85rem"}}>✕</button></td></tr>;})}</tbody></table></div>}
 
             {modoCaja&&<button className="btn btn-s" style={{marginTop:20}} onClick={salirModoCaja}>🔒 Salir del modo caja</button>}
