@@ -348,42 +348,42 @@ const GASTOS = {
     "2023": [24525,24525,24525,24525,24525,24525,24525,24525,24525,24525,26635,28845],
     "2024": [26635,26635,26635,26635,26635,26635,26635,26635,26635,26635,59931,59931],
     "2025": [59931,59931,59931,59931,59931,59931,59931,59931,59931,59931,62448,62448],
-    "2026": [62448,62448,62448,62448,62448,62448,62448,62448,62448,62448,null,null],
+    "2026": [62448,62448,62448,62448,62448,62448,62448,62448,62448,62448,65370,62448],
   },
   luz: {
     "2022": [11106,11096,11106,11106,11106,11106,11106,11106,11274,10562,10218,10218],
     "2023": [10218,12198,11418,10218,9079,10218,10218,12593,12593,12593,12593,10218],
     "2024": [9658,10218,10218,10218,10218,10218,10218,10218,10218,10218,10218,10218],
     "2025": [11544,11544,11544,11544,11544,11544,11544,11544,11544,11544,11544,11544],
-    "2026": [11544,11544,11544,11544,11544,11544,11544,11544,11544,11544,null,null],
+    "2026": [11544,11544,11544,11544,11544,11544,11544,11544,11544,11544,11544,11544],
   },
   empleados: {
     "2022": [121000,121000,121000,121000,121000,147204,134436,126849,126695,131905,147611,158000],
     "2023": [173000,113531,137425,134500,134500,137508,137941,146231,139487,143366,209347,197361],
     "2024": [185871,240134,145000,145000,150924,192424,155000,159639,265000,176900,179409,232849],
     "2025": [234500,180248,182632,223410,166084,220242,173481,223537,164223,164395,185792,229111],
-    "2026": [208694,215225,188616,208520,201203,245906,230036,210474,193074,216511,null,null],
+    "2026": [208694,215225,188616,208520,201203,245906,230036,210474,193074,216511,205672,287437],
   },
   publicidad: {
     "2022": [3828,9979,5732,0,0,0,5000,5000,5000,5000,5000,45000],
     "2023": [25000,25000,2018,58000,5000,27861,17835,0,5000,8839,29000,11500],
     "2024": [12000,18400,13300,16000,31250,31500,31500,31500,31500,31500,31500,31500],
     "2025": [31500,31500,31500,25000,25000,25000,25000,25000,25000,25000,25000,25000],
-    "2026": [25000,25000,25000,25000,25000,25000,25000,25000,25000,25000,null,null],
+    "2026": [25000,25000,25000,25000,25000,25000,25000,25000,25000,25000,25000,25000],
   },
   iva: {
     "2022": [0,0,0,0,0,0,0,0,0,0,0,0],
     "2023": [0,0,0,0,0,0,0,0,0,0,0,0],
     "2024": [0,0,0,22260,30000,39500,36000,33500,35000,13500,0,65000],
     "2025": [90000,172000,79851,115000,52000,90200,85333,42500,114000,24000,85500,91000],
-    "2026": [252829,134500,47995,23060,59970,86939,96964,129267,71699,117075,null,null],
+    "2026": [252829,134500,47995,23060,59970,86939,96964,129267,71699,117075,23205,110000],
   },
   otros: {
     "2022": [16223,55971,20000,20000,45000,30000,30000,53000,52309,38264,19956,62515],
     "2023": [52718,47258,35817,54781,64641,30000,50000,50000,40000,52000,50000,57000],
     "2024": [50000,50000,50000,50000,75000,75000,75000,75000,75000,75000,95000,55000],
     "2025": [55000,55000,55000,55000,55000,54755,55000,55000,55000,55000,55000,147400],
-    "2026": [55000,55000,82777,55000,45000,45000,45000,45000,45000,60000,null,null],
+    "2026": [55000,55000,82777,55000,45000,45000,45000,45000,45000,45000,45000,45000],
   },
 };
 
@@ -424,13 +424,13 @@ const clasifPago = p => {
   if(/cr[eé]dito|cuota|candela|plazo/.test(t)) return "fijos";
   return "prov";
 };
-// Valores de la planilla de flujo (hoja "Deudas Generadas Proveedores"): compras SUBATIR, total proveedores y pagos a Susana Candela (se cuenta como gasto fijo). Jul-dic 2026 aún no están en la planilla.
+// Valores de la planilla de flujo (hoja "Deudas Generadas Proveedores"): compras SUBATIR, total proveedores y pagos a Susana Candela (se cuenta como gasto fijo). Desde el 12/12/2026 todos los meses salen de la fila TOTAL GASTOS y sus rubros (un solo criterio: deudas generadas por mes); los pagos marcados en la app quedan para la pestaña Pagos y el saldo.
 const PLAN_GASTOS = {
   "2022": { subatir:[null,373421,655114,240629,282537,264063,292365,362998,325450,356159,320373,430473], prov:[null,112863,352091,208537,186691,199512,155699,170382,179276,123907,239031,317454], susana:[66825,70875,8100,71588,61438,60300,20250,41500,41500,41500,null,40120] },
   "2023": { subatir:[712750,560058,441516,367233,333616,388515,324461,411120,298430,309035,302344,454833], prov:[537501,241911,180086,191389,211416,230650,259743,123472,187026,201417,192640,259043], susana:[null,20000,null,20000,3000,20000,8000,19300,35300,28350,28350,68000] },
   "2024": { subatir:[406758,402779,428820,558450,427751,544331,384197,427456,505152,496743,549099,640672], prov:[254526,247053,321192,314641,218268,356334,316918,359248,157593,257967,347312,501167], susana:[28000,28400,8100,44635,0,0,0,10000,0,40000,8700,8700] },
   "2025": { subatir:[577448,675726,1072517,596520,479212,569920,449773,691744,493523,556379,730783,787248], prov:[288559,432120,320018,318295,304698,308550,371097,504094,528867,487121,462275,594930], susana:[51034,0,0,0,0,5231,5231,0,24749,0,null,19656] },
-  "2026": { subatir:[604668,1077444,731833,640830,441623,793483,null,null,null,null,null,null], prov:[692614,487969,758328,415078,514434,626997,null,null,null,null,null,null], susana:[null,null,20000,23500,null,null,null,null,null,null,null,null] },
+  "2026": { subatir:[604668,1077444,731833,640830,441623,793483,634961,508406,578526,784474,678832,775609], prov:[692614,487969,758328,415078,514434,626997,512602,554059,630667,597354,503717,1123120], susana:[null,null,20000,23500,null,null,null,null,36000,15000,16000,null] }, // jul–dic desde la planilla 09/12/2026 (dic = lo generado hasta ahora)
 };
 const tieneHistorial = (yr,i) => GASTOS.empleados[yr]?.[i]!=null || COMPRAS_SUBATIR[yr]?.[i]!=null || GASTOS.alquiler[yr]?.[i]!=null;
 const gastoCats = (yr,i,pagos=[]) => {
@@ -513,7 +513,7 @@ const TG_REAL = {
   "2023": [1535712,1044481,832805,860646,785777,869277,832723,787241,742361,780125,850909,1086800],
   "2024": [973448,1023619,1003266,1187839,970046,1275942,1035468,1133196,1106098,1128463,1281170,1605037],
   "2025": [1399515,1618069,1812994,1404700,1153468,1345373,1236390,1613350,1476837,1383370,1618342,1968336],
-  "2026": [1912797,2069130,1928542,1464980,1361222,1897317,1618555,1546198,1653958,1801441,null,null],
+  "2026": [1912797,2069130,1928542,1464980,1361222,1897317,1618555,1546198,1653958,1874406,1574340,null], // planilla 09/12/2026: oct 1.874.406 (antes 1.801.441), nov 1.574.340; dic en curso (2.440.158 generado hasta ahora) queda fuera de los totales anuales
 };
 
 // ── Comisión de bancos por ventas con tarjeta (débito y crédito, Getnet) ─────
@@ -2807,7 +2807,10 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             // gastos sobre ventas: solo meses con venta cargada
             const sobreVentas=(y,idxs)=>{const ven=idxs.filter(i=>ventasDe(y,i)>0); const v=ven.reduce((s,i)=>s+ventasDe(y,i),0); const g=ven.reduce((s,i)=>s+totalDe(gc(y,i)),0); return v?{pct:g/v*100,ventas:v,gastos:g}:null;};
             const yr=String(gAnio);
-            const idxs=gMes<0?todos:[gMes];
+            // año completo: solo los meses con ventas cerradas, para comparar gastos y ventas del mismo período; el mes en curso se muestra aparte
+            const conVenta=todos.filter(i=>ventasDe(yr,i)>0);
+            const idxs=gMes<0?(conVenta.length?conVenta:todos):[gMes];
+            const aparte=gMes<0&&conVenta.length?todos.filter(i=>ventasDe(yr,i)<=0&&totalDe(gc(yr,i))>0):[];
             const tot=sumar(yr,idxs), TT=totalDe(tot);
             const sv=sobreVentas(yr,idxs);
             const pie=CATS_GASTO.map(c=>({name:c.n,value:tot[c.k],color:c.c})).filter(x=>x.value>0);
@@ -2832,7 +2835,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                   </select>
                 </label>
                 <div style={{marginLeft:"auto",display:"flex",gap:24,textAlign:"right",flexWrap:"wrap"}}>
-                  <div><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TT?fmtM(TT):"sin datos"}</div></div>
+                  <div><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TT?fmtM(TT):"sin datos"}</div>{gMes<0&&conVenta.length>0&&conVenta.length<12&&<div className="csub">{meses[conVenta[0]]}–{meses[conVenta[conVenta.length-1]]}{aparte.length?` · ${aparte.map(i=>meses[i]).join(", ")} en curso: ${fmtM(aparte.reduce((a,i)=>a+totalDe(gc(yr,i)),0))} aparte`:""}</div>}</div>
                   <div><div className="ctitle">Gastos sobre ventas</div><div className="cval">{sv?fmt(sv.pct,1)+"%":"sin ventas"}</div><div className="csub">{sv?`de ${fmtM(sv.ventas)} vendidos`:""}</div></div>
                 </div>
               </div>
@@ -2926,7 +2929,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <table><thead><tr><th>Concepto</th><th>Rubro</th><th>Monto</th><th>%</th></tr></thead>
                 <tbody>{filasDetalle.map((x,j)=><tr key={j}><td>{x.concepto}</td><td>{nombreRubro(x.rubro)}</td><td>{fmtM(x.monto)}</td><td>{fmt(totalDetalle?x.monto/totalDetalle*100:0,1)}%</td></tr>)}</tbody></table>
               </div>}
-              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Proveedores y SUBATIR = totales de la planilla de flujo (2022 a jun 2026); nov y dic 2026 = pagos cargados en la planilla de pagos. Susana Candela va en gastos fijos (no es sueldo). Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
+              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Todos los meses salen de la planilla de flujo (hoja Deudas Generadas Proveedores, fila TOTAL GASTOS y sus rubros, hasta dic 2026); diciembre es lo generado hasta ahora. Lo pagado se ve en 💳 Pagos. Susana Candela va en gastos fijos (no es sueldo). Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
             </>;
           })()}
         </div>}
