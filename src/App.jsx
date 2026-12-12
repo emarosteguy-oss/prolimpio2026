@@ -1815,7 +1815,8 @@ export default function App(){
   const tk26=TK.filter(r=>r.c26).reduce((s,r)=>s+(r.c26||0),0);
   const tk25=TK.filter(r=>r.c26).reduce((s,r)=>s+(r.c25||0),0);
   const cTk=pct(tk26,tk25);
-  const pvTk=TK.filter(r=>r.p26).reduce((s,r,i,a)=>s+r.p26/a.length,0);
+  // Promedio ponderado por cantidad de tickets de los meses con dato de 2026 (ene–nov según la planilla)
+  const pvTk=(()=>{const f=TK.filter(r=>r.p26!=null&&r.c26!=null); const t=f.reduce((s,r)=>s+r.c26,0); return t?f.reduce((s,r)=>s+r.c26*r.p26,0)/t:null;})();
   const t25=VM.reduce((s,r)=>s+(r["2025"]||0),0);
   const t24=VM.reduce((s,r)=>s+(r["2024"]||0),0);
   // Real 2026 data from Excel
@@ -2142,7 +2143,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           
           <div className="grid2">
             <div className="card"><div className="ctitle">Tickets Ene–Set 2026</div><div className="cval ac">{fmt(tk26)}</div><div className="csub">vs {fmt(tk25)} en 2025</div><div className={`delta ${cTk>=0?"up":"dn"}`}>{cTk>=0?"▲":"▼"} {fmt(Math.abs(cTk),1)}%</div></div>
-            <div className="card"><div className="ctitle">Valor prom. ticket 2026</div><div className="cval">${fmt(pvTk,0)}</div><div className="csub">Prom Ene–Set 2026</div><div className="delta wr">Inflación ~7%</div></div>
+            <div className="card"><div className="ctitle">Valor prom. ticket 2026</div><div className="cval">${fmt(pvTk,0)}</div><div className="csub">Ponderado Ene–Nov 2026</div><div className="delta wr">Inflación ~7%</div></div>
           </div>
           {(()=>{const t=TK_CURSO, r=TK[t.mes]||{}, k=String(t.anio-1).slice(2), cPrev=r["c"+k], pPrev=r["p"+k], dPrev=DIAS_HABILES[String(t.anio-1)]?.[MES3[t.mes]];
             if(!cPrev||!dPrev||t.cantidad==null||t.promedio==null||!t.dias||r["c"+String(t.anio).slice(2)]!=null) return null;
