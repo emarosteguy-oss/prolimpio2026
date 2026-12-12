@@ -1352,6 +1352,7 @@ export default function App(){
   const [metaCob,setMetaCob]=useState(()=>{try{return Number(localStorage.getItem("prolimpio_meta_cob"))||3;}catch(e){return 3;}});
   const [orKey,setOrKey]=useState(()=>{try{return localStorage.getItem("prolimpio_or_key")||"";}catch(e){return "";}});
   const [orKeyIn,setOrKeyIn]=useState("");
+  const [verPagados,setVerPagados]=useState(false); // detalle de deudas: los pagados quedan ocultos hasta tocar "ver pagados"
   const [visionPago,setVisionPago]=useState(()=>{try{return localStorage.getItem("prolimpio_vision_pago")==="si";}catch(e){return false;}});
   const [sheetSaldos,setSheetSaldos]=useState([]);
   const [sheetRetirosRaw,setSheetRetiros]=useState([]);
@@ -2394,13 +2395,17 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               </div>;})()}
             <div className="sh"><span className="st">Deudas pendientes</span><span className="ss">Según la planilla al {PENDIENTES_FECHA}</span></div>
             {(()=>{
-              const meses=[...new Set(PENDIENTES.map(p=>p.mes))];
+              const mesesTodos=[...new Set(PENDIENTES.map(p=>p.mes))].sort(); // en orden de calendario
               const nom=k=>{const [y,m]=k.split("-");return `${MESES[Number(m)-1]} ${y}`;};
               const pagadas=new Set(sheetPagos.map(x=>x.clave));const sum=(f)=>PENDIENTES.filter(p=>!pagadas.has(clavePend(p))).filter(f).reduce((s,p)=>s+p.monto,0);
+              const meses=mesesTodos.filter(k=>sum(p=>p.mes===k)>0); // sin los meses que ya están todos pagos
+              const sinPagar=t=>PENDIENTES.filter(p=>p.tipo===t&&!pagadas.has(clavePend(p))).length;
+              const enOrden=PENDIENTES.map((p,i)=>({p,i})).sort((a,b)=>a.p.mes<b.p.mes?-1:a.p.mes>b.p.mes?1:(a.p.dia||0)-(b.p.dia||0));
+              const nPagados=enOrden.filter(({p})=>pagadas.has(clavePend(p))).length;
               const tipos=[["prov","🟡 Proveedores sin pagar"],["cheque","🟣 Cheques SUBATIR"],["credito","Cuotas de créditos"],["plazo","Plazo fijo"],["sueldo","Sueldos"]];
               return <>
               <div className="grid4">
-                {tipos.map(([t,l])=>{const v=sum(p=>p.tipo===t);return v?<div key={t} className="card"><div className="ctitle">{l}</div><div className="cval">{fmtM(v)}</div><div className="csub">{PENDIENTES.filter(p=>p.tipo===t).length} pagos</div></div>:null;})}
+                {tipos.map(([t,l])=>{const v=sum(p=>p.tipo===t);return v?<div key={t} className="card"><div className="ctitle">{l}</div><div className="cval">{fmtM(v)}</div><div className="csub">{sinPagar(t)} sin pagar</div></div>:null;})}
               </div>
               <div className="card tw"><table><thead><tr><th>Mes</th><th>Proveedores</th><th>Cheques SUBATIR</th><th>Créditos / plazo fijo</th><th>Total</th></tr></thead>
                 <tbody>{meses.map(k=><tr key={k}>
@@ -2413,8 +2418,9 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <tr><td style={{fontWeight:700}}>Total</td><td>{fmtM(sum(p=>p.tipo==="prov"))}</td><td>{fmtM(sum(p=>p.tipo==="cheque"))}</td><td>{fmtM(sum(p=>p.tipo==="credito"||p.tipo==="plazo"))}</td><td><span className="tag tr">{fmtM(sum(()=>true))}</span></td></tr>
                 </tbody></table></div>
               <details className="card" open><summary style={{cursor:"pointer",color:"var(--text2)",fontSize:".95rem",fontWeight:600}}>Detalle — tocá un pago para marcarlo pagado</summary>
+                {nPagados>0&&<button className="btn btn-s" style={{marginTop:8,fontSize:".85rem",padding:"6px 10px"}} onClick={()=>setVerPagados(v=>!v)}>{verPagados?"Ocultar los pagados":`Ver también los pagados (${nPagados})`}</button>}
                 <div className="tw" style={{marginTop:10}}><table><thead><tr><th>Mes</th><th>Concepto</th><th>Tipo</th><th>Monto</th></tr></thead>
-                <tbody>{PENDIENTES.map((p,i)=>{const K=clavePend(p);const pg=sheetPagos.find(x=>x.clave===K);return <React.Fragment key={i}><tr onClick={()=>{if(pg){if(window.confirm("¿Desmarcar este pago?"))deleteRow("Pagos",pg._i);}else setPagoEdit({clave:K,concepto:p.prov,monto:p.monto,mes:p.mes,fecha:hoyISO()});}} style={{cursor:"pointer",opacity:pg?0.6:1}}><td>{nom(p.mes)}</td><td style={{textDecoration:pg?"line-through":"none"}}>{pg?"✅ ":"⬜ "}{p.prov}</td>
+                <tbody>{enOrden.map(({p,i})=>{const K=clavePend(p);const pg=sheetPagos.find(x=>x.clave===K);if(pg&&!verPagados&&!(pagoEdit&&pagoEdit.clave===K))return null;return <React.Fragment key={i}><tr onClick={()=>{if(pg){if(window.confirm("¿Desmarcar este pago?"))deleteRow("Pagos",pg._i);}else setPagoEdit({clave:K,concepto:p.prov,monto:p.monto,mes:p.mes,fecha:hoyISO()});}} style={{cursor:"pointer",opacity:pg?0.6:1}}><td>{nom(p.mes)}</td><td style={{textDecoration:pg?"line-through":"none"}}>{pg?"✅ ":"⬜ "}{p.prov}</td>
                   <td>{pg?<span className="tag tg">Pagado {pg.fecha.split("-").reverse().slice(0,2).join("/")}</span>:<span className={`tag ${p.tipo==="cheque"?"tr":p.tipo==="prov"?"ty":"tg"}`}>{p.tipo==="prov"?"Proveedor":p.tipo==="cheque"?"Cheque":p.tipo==="plazo"?"Plazo fijo":p.tipo==="sueldo"?"Sueldos":"Crédito"}</span>}</td>
                   <td className="tac">{fmtM(p.monto)}</td></tr>
                   {pagoEdit&&pagoEdit.clave===K&&<tr><td colSpan={4}>{<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
