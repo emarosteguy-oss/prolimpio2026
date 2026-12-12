@@ -2054,7 +2054,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div className="card" onClick={()=>setTab("proy")} style={{cursor:"pointer"}}>
               <div className="ctitle">Retiro de {MESES[mIdx]}</div>
               <div className="cval">{fmtM(retiradoMes)} <span className="tsm">de {fmtM(sugerido)}</span></div>
-              <div className="csub">Fin de mes más bajo: {minimo?`${fmtM(minimo.saldo)} en ${minimo.mes}`:"—"} · peor momento de {MESES[mIdx].toLowerCase()} {fmtM(peorMes.saldo)}</div>
+              <div className="csub">Fin de mes más bajo: {minimo?`${fmtM(minimo.saldo)} en ${minimo.mes}`:"—"}</div>
               <div className={`delta ${retiradoMes<=sugerido?"up":"dn"}`}>{retiradoMes<=sugerido?`Disponible ${fmtM(sugerido-retiradoMes)}`:`Excedido ${fmtM(retiradoMes-sugerido)}`}</div>
             </div>
           </div>
@@ -2150,11 +2150,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             </div>
             <div className="card tw"><table className="tcomp thist"><thead><tr><th>Mes</th><th>Año ant./día</th><th>Este año/día</th><th>Crec.</th></tr></thead>
               <tbody>{[...CR.meses].reverse().slice(0,12).map((x,i)=><tr key={i}><td style={{fontWeight:600}}>{x.mes}</td><td>{cM(x.pdPrev)}<div className="tsm">{x.dhP} días</div></td><td>{cM(x.pd)}<div className="tsm">{x.dh} días</div></td>
-                <td><span className={`tag ${x.pct>=10?"tg":x.pct>=0?"ty":"tr"}`}>{(x.pct>=0?"+":"")+fmt(x.pct,1)}%</span><div className="tsm">total {(x.pctTot>=0?"+":"")+fmt(x.pctTot,1)}%</div></td></tr>)}</tbody></table></div>
+                <td><span className={`tag ${x.pct>=10?"tg":x.pct>=0?"ty":"tr"}`}>{(x.pct>=0?"+":"")+fmt(x.pct,1)}%</span>{Math.abs(x.pctTot-x.pct)>=0.05&&<div className="tsm">total {(x.pctTot>=0?"+":"")+fmt(x.pctTot,1)}%</div>}</td></tr>)}</tbody></table></div>
           <div className="sh"><span className="st">Tickets</span></div>
           
           <div className="grid2">
-            <div className="card"><div className="ctitle">Tickets Ene–Set 2026</div><div className="cval ac">{fmt(tk26)}</div><div className="csub">vs {fmt(tk25)} en 2025</div><div className={`delta ${cTk>=0?"up":"dn"}`}>{cTk>=0?"▲":"▼"} {fmt(Math.abs(cTk),1)}%</div></div>
+            <div className="card"><div className="ctitle">Tickets {(()=>{const ms=TK.map((r,i)=>r.c26?i:-1).filter(i=>i>=0);return ms.length?`${MES3[ms[0]]}–${MES3[ms[ms.length-1]]}`:"";})()} 2026</div><div className="cval ac">{fmt(tk26)}</div><div className="csub">vs {fmt(tk25)} en 2025</div><div className={`delta ${cTk>=0?"up":"dn"}`}>{cTk>=0?"▲":"▼"} {fmt(Math.abs(cTk),1)}%</div></div>
             <div className="card"><div className="ctitle">Valor prom. ticket 2026</div><div className="cval">${fmt(pvTk,0)}</div><div className="csub">Ponderado Ene–Nov 2026</div><div className="delta wr">Inflación ~7%</div></div>
           </div>
           {(()=>{const t=TK_CURSO, r=TK[t.mes]||{}, k=String(t.anio-1).slice(2), cPrev=r["c"+k], pPrev=r["p"+k], dPrev=DIAS_HABILES[String(t.anio-1)]?.[MES3[t.mes]];
@@ -2177,7 +2177,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <td>{dp!=null?<span className={`tag ${dp>=0?"tg":"tr"}`}>{dp>=0?"+":""}{fmt(dp,1)}%</span>:"—"}</td>
             </tr>;
           })}</tbody></table></div></div>
-          <div><div className="sh"><span className="st">Ventas mensuales</span><span className="ss">2024 vs 2025 — en miles $</span></div>
+          <div><div className="sh"><span className="st">Ventas mensuales</span><span className="ss">2024, 2025 y 2026 — en miles $</span></div>
           <div className="card"><div className="ch"><ResponsiveContainer width="100%" height="100%">
             <BarChart data={cvM} barGap={2}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
@@ -2555,7 +2555,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           {/* Tabla comparativa proveedores por año */}
           <div className="sh"><span className="st">Compras por proveedor — resumen anual</span></div>
           <div className="card tw"><table><thead>
-            <tr><th>Proveedor</th><th>Plazo</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026 (Ene-Jun)</th></tr>
+            <tr><th>Proveedor</th><th>Plazo</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026 ({(()=>{const a=COMPRAS_SUBATIR["2026"];let u=-1;a.forEach((v,i)=>{if(v!=null)u=i;});return u>=0?`Ene–${MES3[u]}`:"";})()})</th></tr>
           </thead><tbody>
             {[
               {p:"SUBATIR",plazo:"45 días",data:COMPRAS_SUBATIR},
