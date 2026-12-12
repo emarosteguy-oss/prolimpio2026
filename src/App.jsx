@@ -1434,7 +1434,7 @@ export default function App(){
     });
     client.requestAccessToken(yaConecto()?{prompt:""}:{});
   };
-  const handleLogin = () => conectar("manual");
+  const handleLogin = () => { if(Date.now()-(renovandoDesde.current||0)<5000) return; conectar("manual"); }; // si el mismo toque ya está renovando, no abre otra ventanita
   // Permiso vencido mientras se usa la app (Google responde 401)
   const tokenVencido = () => { borrarTok(); setToken(null); setSyncStatus("disconnected"); setPideToque(true); };
   // Pide un permiso nuevo a Google sin mostrar nada (el celu ya dio permiso antes); devuelve el token o null
@@ -1447,6 +1447,22 @@ export default function App(){
       error_callback: () => fin(null) }).requestAccessToken({prompt:""}); }catch(e){ fin(null); }
   });
   const tokenParaGuardar = async () => { const o=leerTok(); if(o) return o.t; return await renovarToken(); };
+  // El permiso de Google dura 1 hora y el navegador no deja renovarlo solo (bloquea la ventanita si nadie tocó la pantalla).
+  // Por eso se renueva en el primer toque que hagas cuando falten menos de 10 minutos o ya haya vencido: así no aparece el aviso de reconectar.
+  const renovandoDesde=useRef(0);
+  useEffect(()=>{
+    const f=(e)=>{
+      if(!gisListo.current||!yaConecto()) return;
+      let o=null; try{ o=JSON.parse(localStorage.getItem(TOK_KEY)||"null"); }catch(x){}
+      const quedan=o&&o.exp? o.exp-Date.now() : -1;
+      if(quedan>10*60000) return;
+      if(Date.now()-renovandoDesde.current<60000) return;
+      renovandoDesde.current=Date.now();
+      const vencido=quedan<=60000;
+      renovarToken().then(t=>{ if(t){ setSyncStatus("ok"); if(vencido) loadSheetData(t); } else if(vencido){ setPideToque(true); } });
+    };
+    document.addEventListener("click",f,true); return ()=>document.removeEventListener("click",f,true);
+  },[]);
 
   const cargarHistorico = async () => {
     if(!token){showToast("Conectate a Sheets primero","er");return;}
