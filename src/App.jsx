@@ -789,11 +789,18 @@ const chequearCierre = (c) => {
     R.push({ok:ok(v("aperturaPos")+v("efectivoPos")-v("salidaPos"),v("saldoSistema")),txt:"Apertura + efectivo − salida = saldo del sistema",campos:["aperturaPos","efectivoPos","salidaPos","saldoSistema"]});
   if(v("efectivoContado")!=null&&v("saldoSistema")!=null&&v("diferencia")!=null)
     R.push({ok:ok(v("efectivoContado")-v("saldoSistema"),v("diferencia")),txt:"Efectivo contado − saldo del sistema = diferencia",campos:["efectivoContado","saldoSistema","diferencia"]});
-  if(["aperturaErp","ventasErp","salidaPos","gastosEf","deposito","saldoErp"].every(k=>v(k)!=null))
-    if(v("tarjetaErp")) R.push({ok:!(v("tarjetaErp")===v("saldoErp")||v("tarjetaErp")===v("tarjetasPos")),txt:"Ventas con tarjeta en ERP: solo si en el desglose hay sección \"Pos Alambrico Manual\" (si no, va 0)",campos:["tarjetaErp"]});
-    R.push({ok:ok(v("aperturaErp")+v("ventasErp")+v("salidaPos")-v("gastosEf")-v("deposito"),v("saldoErp")),txt:"Caja ERP: apertura + ventas + ingreso del POS − gastos − depósito = saldo",campos:["aperturaErp","ventasErp","salidaPos","gastosEf","deposito","saldoErp"]});
+  if(v("tarjetaErp")) R.push({ok:!(v("tarjetaErp")===v("saldoErp")||v("tarjetaErp")===v("tarjetasPos")),txt:"Ventas con tarjeta en ERP: solo si en el desglose hay sección \"Pos Alambrico Manual\" (si no, va 0)",campos:["tarjetaErp"]});
+  // Caja del ERP: se controla cuando están la apertura y el saldo final (ventas, ingreso del POS, gastos y depósito vacíos cuentan como 0).
+  // Antes este control corría siempre, aunque faltaran datos, y marcaba errores que no eran.
+  { const erp=["aperturaErp","ventasErp","salidaPos","gastosEf","deposito","saldoErp"], n0=k=>v(k)||0;
+    if(v("aperturaErp")!=null&&v("saldoErp")!=null)
+      R.push({ok:ok(n0("aperturaErp")+n0("ventasErp")+n0("salidaPos")-n0("gastosEf")-n0("deposito"),n0("saldoErp")),txt:"Caja ERP: apertura + ventas + ingreso del POS − gastos − depósito = saldo",campos:erp});
+    else if(["ventasErp","gastosEf","deposito"].some(k=>v(k))) R.push({ok:false,txt:"Caja ERP: falta la apertura o el saldo final de la caja del ERP",campos:["aperturaErp","saldoErp"]}); }
   return R;
 };
+// Controles que no cuadran de un cierre ya guardado (sin el control de fecha, que solo sirve al cargarlo)
+const noCuadra = c => chequearCierre(c).filter(x=>!x.ok&&!x.campos.includes("fecha"));
+const AVISO_NO_CUADRA = "⚠️ NO CUADRA";
 const difCierre = c => { const d=nC(c.diferencia); if(d!=null) return d; const a=nC(c.efectivoContado),b=nC(c.saldoSistema); return a!=null&&b!=null?a-b:null; };
 const reducirFoto = (file) => new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=rej; fr.onload=()=>{ const img=new Image(); img.onerror=rej; img.onload=()=>{
   const M=1700; let w=img.width,h=img.height; const k=Math.min(1,M/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
