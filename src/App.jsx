@@ -2635,8 +2635,8 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             </div>
 
             {sheetRetiros.length>0&&<div className="card tw"><table><thead><tr><th>Fecha</th><th>Monto</th><th>Tipo</th><th>Obs.</th><th></th></tr></thead>
-              <tbody>{[...sheetRetiros.map((r,i)=>({...r,_i:i}))].reverse().slice(0,24).map(r=><tr key={r._i}>
-                <td>{r.fecha}</td><td className="tac">{fmtM(Number(r.monto)||0)}</td><td><span className="tag ty">{r.tipo}</span></td><td className="tsm">{r.obs||"—"}</td>
+              <tbody>{[...sheetRetiros.map((r,i)=>({...r,_i:i}))].sort((a,b)=>String(a.fecha)<String(b.fecha)?1:String(a.fecha)>String(b.fecha)?-1:String(b.ts||"").localeCompare(String(a.ts||""))).slice(0,24).map(r=><tr key={r._i}>
+                <td style={{whiteSpace:"nowrap"}}>{/^\d{4}-\d{2}-\d{2}/.test(String(r.fecha))?fCorta(String(r.fecha).slice(0,10)):r.fecha}</td><td className="tac">{fmtM(Number(r.monto)||0)}</td><td><span className="tag ty">{r.tipo}</span></td><td className="tsm">{r.obs||"—"}</td>
                 <td><button onClick={()=>{if(r._claude){showToast("Este retiro lo cargó Claude desde el chat: pedile que lo saque","er");return;}deleteRow("Retiros",r._i);}} style={{background:"rgba(232,68,0,0.15)",border:"none",color:"#C2410C",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.78rem"}}>✕</button></td>
               </tr>)}</tbody></table></div>}
             <div className="sh"><span className="st">Datos de partida</span><span className="ss">Actualizalos cuando cambien</span></div>
