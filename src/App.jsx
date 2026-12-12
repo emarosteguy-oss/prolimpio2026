@@ -838,7 +838,7 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
   let modelos=[], fuente="lista", pagos=[];
   // Modelos pagos muy baratos (menos de 1 centavo de dólar por cierre): se prueban primero; si la cuenta no tiene saldo, fallan al instante y se sigue con los gratuitos.
   const PREF_PAGO=["google/gemini-2.5-flash","google/gemini-2.5-flash-lite","openai/gpt-4.1-mini","openai/gpt-4o-mini","google/gemini-2.0-flash-001"];
-  let usarPago=true; try{ usarPago=localStorage.getItem("prolimpio_vision_pago")!=="no"; }catch(e){}
+  let usarPago=false; try{ usarPago=localStorage.getItem("prolimpio_vision_pago")==="si"; }catch(e){} // de fábrica solo modelos gratis
   try{ const r=await fetch("https://openrouter.ai/api/v1/models"); if(r.ok){ const j=await r.json();
     const conImg=new Set((j.data||[]).filter(m=>(m.architecture?.input_modalities||[]).includes("image")).map(m=>m.id));
     pagos=PREF_PAGO.filter(id=>conImg.has(id)).slice(0,2);
@@ -1352,7 +1352,7 @@ export default function App(){
   const [metaCob,setMetaCob]=useState(()=>{try{return Number(localStorage.getItem("prolimpio_meta_cob"))||3;}catch(e){return 3;}});
   const [orKey,setOrKey]=useState(()=>{try{return localStorage.getItem("prolimpio_or_key")||"";}catch(e){return "";}});
   const [orKeyIn,setOrKeyIn]=useState("");
-  const [visionPago,setVisionPago]=useState(()=>{try{return localStorage.getItem("prolimpio_vision_pago")!=="no";}catch(e){return true;}});
+  const [visionPago,setVisionPago]=useState(()=>{try{return localStorage.getItem("prolimpio_vision_pago")==="si";}catch(e){return false;}});
   const [sheetSaldos,setSheetSaldos]=useState([]);
   const [sheetRetirosRaw,setSheetRetiros]=useState([]);
   const sheetRetiros=useMemo(()=>[...sheetRetirosRaw,...RETIROS_CLAUDE.filter(c=>!sheetRetirosRaw.some(x=>Number(x.monto)===c.monto&&Math.abs(new Date(String(x.fecha).slice(0,10)+"T12:00:00")-new Date(c.fecha+"T12:00:00"))<=2*864e5))],[sheetRetirosRaw]);
