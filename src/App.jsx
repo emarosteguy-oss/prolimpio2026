@@ -1094,7 +1094,7 @@ const conSaldoRef = (c) => {
 };
 const CAJA_DEFAULT = { brou:17000, santUyu:-390000, santUsd:0, tc:40, saldo:-373000, saldoFecha:"2026-10-01", cobros:59951, plazoFijo:313000, pagaPF:true, candela:19600, santander:53347,
   ratio:89, crec27:10, comisionPct:3, retiroFijo:80000, retiroFijo2:80000, retiroPct:0, alerta:-600000, limite:-1000000,
-  varPct:68, fijosMes:370000, infFijos:6, crecBajo:5, crecMedio:5, crecAlto:15, escSel:"medio", precioKg:59, topeKg:2500, pctSub:38.5, extraKg:0, extraFecha:"", cfgVer:10 };
+  varPct:68, fijosMes:370000, infFijos:6, crecBajo:0, crecMedio:5, crecAlto:15, escSel:"medio", precioKg:59, topeKg:2500, pctSub:38.5, extraKg:0, extraFecha:"", cfgVer:11 };
 // 11/10/2026: costos 89% de las ventas (2026 sin el stock comprado de más) y retiro fijo $80.000/mes. Se aplica una vez sobre lo guardado en cada equipo.
 // 11/10/2026 (v72): proyección con gastos fijos + variables y tres escenarios de crecimiento.
 const migrarCfg = (c) => {
@@ -1108,6 +1108,7 @@ const migrarCfg = (c) => {
   if((n.cfgVer||0)<7) n={...n, cobros:Math.max(0,(Number(n.cobros)||0)-5357), cfgVer:7};
   if((n.cfgVer||0)<8) n={...n, cobros:(Number(n.cobros)||0)+5357, cfgVer:8};
   if((n.cfgVer||0)<9) n={...n, cobros:Math.max(0,(Number(n.cobros)||0)-5530), cfgVer:9};   // 20/10: BROU TRF pago a proveedores $5.530, cobro de venta a crédito (a confirmar)   // 17/10: los $5.357 eran una venta por transferencia del cierre 17/10, no un cobro: se devuelven   // 15/10: cobrada venta a crédito $2.718 (BROU)   // 13/10: Olkany pagó $131.801 de los cobros pendientes
+  if((n.cfgVer||0)<11) n={...n, crecBajo: Number(n.crecBajo)===Number(n.crecMedio)?0:n.crecBajo, cfgVer:11}; // 12/12/2026: escenario Bajo 0% (era igual al Medio, +5%); si alguien ya lo había cambiado, se respeta
   return n;
 };
 
