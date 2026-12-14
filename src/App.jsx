@@ -167,6 +167,8 @@ const VENTAS_DIA_PLANILLA = [
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
 const RETIROS_CLAUDE = [
+  {fecha:"2026-12-14",monto:79,tipo:"Personal",cuenta:"BROU",ts:"2026-12-14T17:00:00.000Z",obs:"PAGO SERVICIOS ANTEL-Celular 14/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-14",monto:1203,tipo:"Personal",cuenta:"BROU",ts:"2026-12-14T17:00:00.000Z",obs:"PAGO SERVICIOS ANTEL 14/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-04",monto:373.77,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio MOLINO GUIDO 04/12 (retiro personal con tarjeta BROU; confirmado por Esteban, son dos retiros)"},
   {fecha:"2026-12-04",monto:373.77,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio MOLINO GUIDO 04/12 (segundo retiro personal con tarjeta BROU; confirmado por Esteban)"},
   {fecha:"2026-12-04",monto:392.46,tipo:"Personal",cuenta:"BROU",ts:"2026-12-04T12:00:00.000Z",obs:"Comercio ZENIT SAN JOSE 04/12 (compra personal con tarjeta BROU)"},
