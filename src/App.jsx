@@ -942,7 +942,12 @@ const VENTAS_DIA_HIST = {
   "2026-09":[76889,105146,101236,91415,62792,0,74518,59180,70345,83986,73046,37073,0,104233,66996,52045,58517,82657,54748,0,73951,81403,41034,56322,62583,28528,0,194195,45795,72165,0],
 };
 const dhMes = (y,m) => DIAS_HABILES[String(y)]?.[MES3[m]]||26;
-const pesoDia = (d) => { const wd=d.getDay(); if(wd===0||LOCAL_CERRADO.has(isoDe(d))) return 0; return DIA_MES_IDX[d.getDate()-1]*DIA_SEM_IDX[wd-1]; };
+// Diciembre no sigue la curva general: con el aguinaldo y la zafra de fiestas las ventas suben hacia fin de mes en vez de bajar.
+// Factores sobre la curva general, medidos con las ventas diarias de dic-2025 (1–12: 29% del mes en vez del 40% que daba la curva).
+// Junio no se toca: en jun-2025 y jun-2026 la curva general ya coincide con lo real (el aguinaldo de junio se cobra a fin de mes).
+const ZAFRA_DIC = [[1,12,0.74],[13,19,1.06],[20,23,1.37],[24,24,0.76],[26,31,1.52]];
+const factorZafra = (d) => { if(d.getMonth()!==11) return 1; const k=d.getDate(); const r=ZAFRA_DIC.find(([a,b])=>k>=a&&k<=b); return r?r[2]:1; };
+const pesoDia = (d) => { const wd=d.getDay(); if(wd===0||LOCAL_CERRADO.has(isoDe(d))) return 0; return DIA_MES_IDX[d.getDate()-1]*DIA_SEM_IDX[wd-1]*factorZafra(d); };
 // Proyección del mes con la curva: lo vendido × (peso de todo el mes ÷ peso de los días ya vendidos)
 const proyMesCurva = (y, m, lista) => {
   const delM=(lista||[]).filter(v=>{ if(!v.fecha||!(Number(v.monto)>0)) return false; const d=new Date(v.fecha+"T12:00:00"); return d.getFullYear()===y&&d.getMonth()===m; });
@@ -950,7 +955,7 @@ const proyMesCurva = (y, m, lista) => {
   const fechas=Object.keys(vend).sort(); if(!fechas.length) return null;
   const ult=fechas[fechas.length-1], nd=new Date(y,m+1,0).getDate();
   let wH=0,wF=0,wTot=0; const pesos={};
-  for(let k=1;k<=nd;k++){ const d=new Date(y,m,k,12); const iso=isoDe(d); let w=pesoDia(d); if(vend[iso]&&!w) w=DIA_MES_IDX[k-1]*DIA_SEM_IDX[Math.max(0,d.getDay()-1)]; pesos[iso]=w;
+  for(let k=1;k<=nd;k++){ const d=new Date(y,m,k,12); const iso=isoDe(d); let w=pesoDia(d); if(vend[iso]&&!w) w=DIA_MES_IDX[k-1]*DIA_SEM_IDX[Math.max(0,d.getDay()-1)]*factorZafra(d); pesos[iso]=w;
     if(vend[iso]) wH+=w; else if(iso>ult) wF+=w; }
   wTot=wH+wF;
   const total=fechas.reduce((s,f)=>s+vend[f],0), dias=fechas.length, base=wH?total/wH:0;
@@ -2147,7 +2152,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               </div>
               {CV&&<div className="card" style={{borderLeft:"4px solid #1D4ED8"}}>
                 <div className="ctitle">Cómo se proyecta el mes</div>
-                <div className="csub" style={{lineHeight:1.5}}>Las ventas arrancan fuertes los primeros 10 días (cobros) y bajan hacia fin de mes: del 16 al 28 se vende 10–14% menos que el promedio, y el sábado ~15% menos que un día normal. Por eso no se multiplica el promedio de lo que va del mes por los días que faltan: se usa la curva de los últimos 5 años.
+                <div className="csub" style={{lineHeight:1.5}}>Las ventas arrancan fuertes los primeros 10 días (cobros) y bajan hacia fin de mes: del 16 al 28 se vende 10–14% menos que el promedio, y el sábado ~15% menos que un día normal. Por eso no se multiplica el promedio de lo que va del mes por los días que faltan: se usa la curva de los últimos 5 años.{CV.ult.slice(5,7)==="12"&&" En diciembre es al revés: con el aguinaldo y la zafra de fiestas, la segunda quincena vende bastante más que la primera (del 26 al 31, un 50% más que un día normal), así que se usa la curva de diciembre."}
                 {CV.prevMismos!=null&&<> Hasta el {+CV.ult.slice(8,10)} de {nombreMes} {anioActual-1} se vendió {fmtM(CV.prevMismos)} en {CV.prevDiasMismos} días ({fmtM(CV.pdPrevMismos)}/día); este año {fmtM(CV.total)} en {CV.dias} días ({fmtM(CV.pd)}/día): <b style={{color:CV.varMismos>=0?"#15803D":"#B91C1C"}}>{CV.varMismos>=0?"+":""}{fmt(CV.varMismos,1)}% por día</b>.</>}
                 <> Las comparaciones son siempre por día hábil, porque cada mes tiene distinta cantidad de domingos y feriados.</></div>
               </div>}
