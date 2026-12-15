@@ -2899,7 +2899,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             const conVenta=todos.filter(i=>ventasDe(yr,i)>0);
             const idxs=gMes<0?(conVenta.length?conVenta:todos):[gMes];
             const aparte=gMes<0&&conVenta.length?todos.filter(i=>ventasDe(yr,i)<=0&&totalDe(gc(yr,i))>0):[];
-            const tot=sumar(yr,idxs), TT=totalDe(tot);
+            const tot=sumar(yr,idxs), TTot=totalDe(tot);
             const sv=sobreVentas(yr,idxs);
             const pie=CATS_GASTO.map(c=>({name:c.n,value:tot[c.k],color:c.c})).filter(x=>x.value>0);
             const barras=meses.map((m,i)=>{const t=totalDe(gc(yr,i)); const v=ventasDe(yr,i); return {mes:m,...gc(yr,i),pctV:v&&t?Math.round(t/v*1000)/10:null};});
@@ -2923,7 +2923,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                   </select>
                 </label>
                 <div style={{marginLeft:"auto",display:"flex",gap:24,textAlign:"right",flexWrap:"wrap"}}>
-                  <div><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TT?fmtM(TT):"sin datos"}</div>{gMes<0&&conVenta.length>0&&conVenta.length<12&&<div className="csub">{meses[conVenta[0]]}–{meses[conVenta[conVenta.length-1]]}{aparte.length?` · ${aparte.map(i=>meses[i]).join(", ")} en curso: ${fmtM(aparte.reduce((a,i)=>a+totalDe(gc(yr,i)),0))} aparte`:""}</div>}</div>
+                  <div><div className="ctitle">Total gastos {gMes<0?"del año":meses[gMes]+" "+yr}</div><div className="cval ac">{TTot?fmtM(TTot):"sin datos"}</div>{gMes<0&&conVenta.length>0&&conVenta.length<12&&<div className="csub">{meses[conVenta[0]]}–{meses[conVenta[conVenta.length-1]]}{aparte.length?` · ${aparte.map(i=>meses[i]).join(", ")} en curso: ${fmtM(aparte.reduce((a,i)=>a+totalDe(gc(yr,i)),0))} aparte`:""}</div>}</div>
                   <div><div className="ctitle">Gastos sobre ventas</div><div className="cval">{sv?fmt(sv.pct,1)+"%":"sin ventas"}</div><div className="csub">{sv?`de ${fmtM(sv.ventas)} vendidos`:""}</div></div>
                 </div>
               </div>
@@ -2943,7 +2943,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                     </ResponsiveContainer>
                   </div>
                   <div style={{flex:"1 1 260px"}}>
-                    {CATS_GASTO.map(c=>{const v=tot[c.k]; const p=TT?v/TT*100:0; const pv=sv&&sv.ventas?v/sv.ventas*100:null; return <div key={c.k} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid var(--border)"}}>
+                    {CATS_GASTO.map(c=>{const v=tot[c.k]; const p=TTot?v/TTot*100:0; const pv=sv&&sv.ventas?v/sv.ventas*100:null; return <div key={c.k} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid var(--border)"}}>
                       <span style={{width:12,height:12,borderRadius:3,background:c.c,flex:"0 0 auto"}}/>
                       <span style={{flex:1}}>{c.n}</span>
                       <span className="tsm">{fmtM(v)}</span>
