@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from "recharts";
+import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine, ReferenceArea } from "recharts";
 import LOGO_H from "./logo.png";
 
 const CLIENT_ID = "590485373332-ft5l9d7md2ggoluku7pa8936cu6qlilg.apps.googleusercontent.com";
@@ -124,14 +124,15 @@ const CSS = `
 
 const cM=v=>{if(v==null||isNaN(v))return"—";const a=Math.abs(v),sg=v<0?"-":"";return a>=1e6?`${sg}$${fmt(a/1e6,2)}M`:`${sg}$${fmt(a/1e3,0)}k`;};
 const fmt=(n,d=0)=>{if(n==null||isNaN(n))return"—";return new Intl.NumberFormat("es-UY",{maximumFractionDigits:d,minimumFractionDigits:d}).format(n)};
-const fmtM=n=>{if(n==null||isNaN(n))return"—";if(n>=1e6)return`$${(n/1e6).toFixed(2)}M`;return`$${fmt(n)}`};
+const fmtM=n=>{if(n==null||isNaN(n))return"—";const a=Math.abs(n),sg=n<0?"-":"";if(a>=1e6)return`${sg}$${(a/1e6).toFixed(2)}M`;return`${sg}$${fmt(a)}`};
+const ejeM=v=>{const a=Math.abs(v),sg=v<0?"-":"";return a>=1e6?`${sg}${fmt(a/1e6,1)}M`:a>=1e3?`${sg}${fmt(a/1e3,0)}k`:`${sg}${fmt(a,0)}`;};
 const pct=(a,b)=>{if(!b)return null;return(a-b)/b*100};
 
 const TT=({active,payload,label})=>{
   if(!active||!payload?.length)return null;
   return<div style={{background:"#FFFFFF",border:"1px solid #F2C9A0",borderRadius:8,padding:"10px 14px",fontSize:"0.9rem",color:"#1F0D05"}}>
     <div style={{color:"#7A2E0A",marginBottom:6,fontWeight:700}}>{label}</div>
-    {payload.map((p,i)=><div key={i} style={{color:p.color,marginBottom:2}}>{p.name}: <strong>${fmt(p.value)}</strong></div>)}
+    {payload.map((p,i)=><div key={i} style={{color:p.color,marginBottom:2}}>{p.name}: <strong>{fmtM(p.value)}</strong></div>)}
   </div>;
 };
 
@@ -1050,6 +1051,8 @@ const proyectarCaja = (cfg, crecIn) => {
     const corrimiento = Math.round(CRED_LAG*(ventasAnt-ventas)); // el crédito de fin de mes se cobra el mes siguiente
     const diferido = COBROS_DIFERIDOS.reduce((t,d)=>t+(idxMes(d.cobro)===idx?d.monto:0)-(idxMes(d.venta)===idx?d.monto:0),0);
     saldo = saldo + ventasMes + corrimiento - costos - deuda + cobros - retiroMes + diferido;
+    // mes en curso: el fin de mes sale del saldo día por día (arranca del saldo real de hoy y suma solo lo que falta cobrar y pagar)
+    if(k===0 && cfg.finMes!=null) saldo = cfg.finMes;
     out.push({ mes:`${MES3[m]} ${String(y).slice(2)}`, ventas, costos, fijos:fijoMes, deuda, retiro, saldo:Math.round(saldo) });
     m++; if(m>11){m=0;y++;}
   }
@@ -1968,15 +1971,15 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
     return {brou,sant,dep,pag,ret,pagTodos,retTodos,fueraBanco,depTodos:suma(x=>x.m>0),est:brou+sant+usd,hay:movs.length>0};})();
   // la proyección arranca del saldo estimado de hoy y descuenta del mes lo ya cobrado, pagado y retirado después del último saldo
   const cajaProy={...caja,saldo:saldoHoy.est-saldoHoy.fueraBanco,depExtra:saldoHoy.depTodos,pagExtra:saldoHoy.pagTodos,retExtra:saldoHoy.retTodos};
-  const proy=proyectarCaja(cajaProy);
+  let proy=proyectarCaja(cajaProy);
   const CR=crecimientoReal(); const escSel=caja.escSel||"medio";
-  const escProy=ESCENARIOS.map(e=>({...e,crec:crecEscenario(caja,e.k),p:proyectarCaja(cajaProy,crecEscenario(caja,e.k))}));
+  let escProy=ESCENARIOS.map(e=>({...e,crec:crecEscenario(caja,e.k),p:proyectarCaja(cajaProy,crecEscenario(caja,e.k))}));
   const PS=planSubatir(caja); const fD=iso=>{const p=iso.split("-");return `${p[2]}/${p[1]}`;};
-  const chartEsc=proy.map((r,i)=>{const o={mes:r.mes}; escProy.forEach(e=>{o[e.k]=e.p[i].saldo;}); return o;});
-  const sugerido=proy[0]?.retiro||0;
-  const minimo=proy.reduce((a,b)=>b.saldo<a.saldo?b:a,proy[0]);
-  const enLimite=proy.find(p=>p.saldo<caja.limite);
-  const enAlerta=proy.find(p=>p.saldo<caja.alerta);
+  let chartEsc=proy.map((r,i)=>{const o={mes:r.mes}; escProy.forEach(e=>{o[e.k]=e.p[i].saldo;}); return o;});
+  let sugerido=proy[0]?.retiro||0;
+  let minimo=proy.reduce((a,b)=>b.saldo<a.saldo?b:a,proy[0]);
+  let enLimite=proy.find(p=>p.saldo<caja.limite);
+  let enAlerta=proy.find(p=>p.saldo<caja.alerta);
   const anioRet=sheetRetiros.filter(r=>String(r.fecha).startsWith(String(yAct))).reduce((s,r)=>s+(Number(r.monto)||0),0);
   const num=(k)=>e=>setCaja({[k]:Number(e.target.value)});
 
@@ -2025,6 +2028,12 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
       const e=entra[x.iso]||0; sal+=e-sale; return {k:x.k,entra:e,det:det[x.iso]||{},sale,pg,saldo:Math.round(sal)};});
     const min=fila.reduce((a,b)=>b.saldo<a.saldo?b:a,fila[0]||{saldo:saldoHoy.est,k:hoyN});
     return {pend,fij,fijRep,ret,sale:pend+fij+ret,saldo:min.saldo,dia:min.k,fila,fuera,fin:fila.length?fila[fila.length-1].saldo:saldoHoy.est};})();
+  // 15/12/2026: el primer mes del saldo proyectado termina donde termina el saldo día por día, así el gráfico y la tabla dan lo mismo.
+  // Antes el mes en curso sumaba otra vez lo ya cobrado del mes (que ya está en el saldo de hoy) y descontaba pagos viejos.
+  if(peorMes.fila.length){ const cp={...cajaProy,finMes:peorMes.fin};
+    proy=proyectarCaja(cp); escProy=ESCENARIOS.map(e=>({...e,crec:crecEscenario(caja,e.k),p:proyectarCaja(cp,crecEscenario(caja,e.k))}));
+    chartEsc=proy.map((r,i)=>{const o={mes:r.mes}; escProy.forEach(e=>{o[e.k]=e.p[i].saldo;}); return o;});
+    sugerido=proy[0]?.retiro||0; minimo=proy.reduce((a,b)=>b.saldo<a.saldo?b:a,proy[0]); enLimite=proy.find(p=>p.saldo<caja.limite); enAlerta=proy.find(p=>p.saldo<caja.alerta); }
   const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"ventas",label:"📈 Ventas"},{id:"control",label:"🧾 Caja"},{id:"pagos",label:"💳 Pagos"},{id:"compras",label:"📦 Compras"},{id:"proy",label:"🔮 Proyección"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"}];
 
 
@@ -2613,22 +2622,39 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 {escProy.map(e=><button key={e.k} onClick={()=>setCaja({escSel:e.k})} style={{border:`2px solid ${e.color}`,background:escSel===e.k?e.color:"transparent",color:escSel===e.k?"#fff":e.color,borderRadius:20,padding:"6px 12px",fontWeight:600,fontSize:"0.85rem",cursor:"pointer"}}>
                   {e.n} {(e.crec>=0?"+":"")+fmt(e.crec,1)}% · {fmtM(e.p[e.p.length-1].saldo)}</button>)}
               </div>
-              <div className="ch">
+              {(()=>{ const vals=chartEsc.flatMap(r=>escProy.map(e=>r[e.k])).concat([caja.alerta,caja.limite,0]); const lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*0.08||100000;
+                const yMin=Math.floor((lo-pad)/100000)*100000, yMax=Math.ceil((hi+pad)/100000)*100000;
+                return <div className="ch" style={{height:300}}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartEsc}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-                  <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-                  <YAxis stroke="#7A2E0A" fontSize={12} tickFormatter={v=>`${Math.round(v/1000)}k`}/>
+                <LineChart data={chartEsc} margin={{top:8,right:8,left:-6,bottom:0}}>
+                  <ReferenceArea y1={yMin} y2={caja.limite} fill="#FEE2E2" fillOpacity={0.7} ifOverflow="hidden"/>
+                  <ReferenceArea y1={caja.limite} y2={caja.alerta} fill="#FEF3C7" fillOpacity={0.7} ifOverflow="hidden"/>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2" vertical={false}/>
+                  <XAxis dataKey="mes" stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} minTickGap={6} interval="preserveStartEnd"/>
+                  <YAxis stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} width={48} domain={[yMin,yMax]} tickFormatter={ejeM}/>
                   <Tooltip content={<TT/>}/>
-                  <ReferenceLine y={0} stroke="#7A2E0A"/>
-                  <ReferenceLine y={caja.alerta} stroke="#B45309" strokeDasharray="4 4" label={{value:"Alerta",fill:"#B45309",fontSize:10,position:"insideTopLeft"}}/>
-                  <ReferenceLine y={caja.limite} stroke="#B91C1C" strokeDasharray="4 4" label={{value:"Límite sobregiro",fill:"#B91C1C",fontSize:10,position:"insideTopLeft"}}/>
-                  {escProy.map(e=><Line key={e.k} type="monotone" dataKey={e.k} name={`${e.n} (${fmt(e.crec,1)}%)`} stroke={e.color} strokeWidth={escSel===e.k?3:1.5} strokeDasharray={e.k==="tend"?"5 3":undefined} dot={escSel===e.k?{r:3}:false}/>)}
+                  <ReferenceLine y={0} stroke="#7A2E0A" strokeWidth={1}/>
+                  <ReferenceLine y={caja.alerta} stroke="#B45309" strokeDasharray="4 4" label={{value:`Alerta ${ejeM(caja.alerta)}`,fill:"#92400E",fontSize:11,position:"insideBottomLeft"}}/>
+                  <ReferenceLine y={caja.limite} stroke="#B91C1C" strokeDasharray="4 4" label={{value:`Límite sobregiro ${ejeM(caja.limite)}`,fill:"#B91C1C",fontSize:11,position:"insideBottomLeft"}}/>
+                  {[...escProy].sort((a,b)=>(a.k===escSel)-(b.k===escSel)).map(e=><Line key={e.k} type="monotone" dataKey={e.k} name={`${e.n} (${fmt(e.crec,1)}%)`} stroke={e.color} strokeOpacity={escSel===e.k?1:0.35} strokeWidth={escSel===e.k?3:1.5} strokeDasharray={e.k==="tend"?"5 3":undefined} dot={escSel===e.k?{r:3,strokeWidth:0,fill:e.color}:false} activeDot={{r:5}} isAnimationActive={false}/>)}
                 </LineChart>
               </ResponsiveContainer>
-            </div>
+            </div>;})()}
+              <div className="tsm" style={{marginTop:4,display:"flex",gap:12,flexWrap:"wrap"}}><span><span style={{display:"inline-block",width:10,height:10,background:"#FEF3C7",border:"1px solid #B45309",marginRight:4,verticalAlign:"middle"}}/>bajo tu alerta</span><span><span style={{display:"inline-block",width:10,height:10,background:"#FEE2E2",border:"1px solid #B91C1C",marginRight:4,verticalAlign:"middle"}}/>pasa el límite del sobregiro</span></div>
               <div className="tsm" style={{marginTop:6}}>Tocá un escenario para ver su detalle abajo. El elegido también se usa para el retiro sugerido, las alertas y el informe PDF.</div>
             </div>
+            <div className="card"><div className="ctitle">Lo que entra y lo que sale cada mes · escenario {(ESCENARIOS.find(e=>e.k===escSel)||{}).n}</div>
+              <div className="ch" style={{height:230}}><ResponsiveContainer width="100%" height="100%">
+                <BarChart data={proy.map(p=>({mes:p.mes,"Ventas":p.ventas,"Costos, deudas y retiro":p.costos+p.deuda+p.retiro}))} margin={{top:8,right:8,left:-6,bottom:0}} barGap={1} barCategoryGap="18%">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2" vertical={false}/>
+                  <XAxis dataKey="mes" stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} minTickGap={6} interval="preserveStartEnd"/>
+                  <YAxis stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} width={48} tickFormatter={ejeM}/>
+                  <Tooltip content={<TT/>}/>
+                  <Legend wrapperStyle={{fontSize:12}}/>
+                  <Bar dataKey="Ventas" fill="#15803D" radius={[3,3,0,0]} isAnimationActive={false}/>
+                  <Bar dataKey="Costos, deudas y retiro" fill="#E84400" radius={[3,3,0,0]} isAnimationActive={false}/>
+                </BarChart></ResponsiveContainer></div>
+              <div className="tsm" style={{marginTop:4}}>Diciembre sube por la zafra; en enero se paga la mitad de la mercadería de diciembre.</div></div>
             <div className="card tw"><table className="tcomp thist"><thead><tr><th>Mes</th><th>Ventas</th><th>Costos</th><th>Deudas</th><th>Retiro</th><th>Saldo</th></tr></thead>
               <tbody>{proy.map((p,i)=><tr key={i}>
                 <td style={{fontWeight:600,whiteSpace:"nowrap"}}>{p.mes}</td><td>{cM(p.ventas)}</td><td>{cM(p.costos)}<div className="tsm">fijos {cM(p.fijos)}</div></td><td>{cM(p.deuda)}</td><td>{cM(p.retiro)}</td>
@@ -2646,7 +2672,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div className="sh"><span className="st">Saldo día por día · {MESES[mIdx]}</span><span className="ss">Vencimientos de la planilla; cada venta entra según cómo se cobra</span></div>
             <div className="tw"><table><thead><tr><th>Día</th><th style={{textAlign:"right"}}>Entra</th><th>Sale</th><th style={{textAlign:"right"}}>Saldo</th></tr></thead>
               <tbody>{peorMes.fila.map(f=><tr key={f.k} style={{background:f.k===peorMes.dia?"#FEE2E2":undefined,fontWeight:f.k===peorMes.dia?700:400}}><td>{String(f.k).padStart(2,"0")}/{String(mIdx+1).padStart(2,"0")}</td><td style={{textAlign:"right"}}>{f.entra?<>{fmtM(f.entra)}<div style={{fontSize:".72rem",color:"#7A2E0A"}}>{Object.entries(f.det).map(([t,m])=>`${t} ${fmtM(m)}`).join(" · ")}</div></>:"—"}</td><td>{f.pg.length?f.pg.map(p=>`${p.prov.split(" (")[0]} ${fmtM(p.monto)}`).join(" · "):"—"}</td><td style={{textAlign:"right",color:f.saldo<caja.limite?"#B91C1C":f.saldo<caja.alerta?"#B45309":""}}>{fmtM(f.saldo)}</td></tr>)}</tbody></table></div>
-            <div className="csub" style={{padding:"4px 16px"}}>Cómo se cobra lo vendido (cierres desde el 12/10): tarjetas 47% al día hábil siguiente (lo del viernes y sábado, el lunes), efectivo 38% por buzonera (se deposita ~83%, el resto se va en gastos de caja), crédito 11% unos 17 días después, transferencias 4% el mismo día. Los fijos con fecha (sueldos, alquiler, BPS, IVA) van en su día; se reparten los otros gastos sin marcar {fmtM(peorMes.fijRep)} y el retiro que queda {fmtM(peorMes.ret)}; el último día se suman los intereses del sobregiro.{peorMes.fuera>1000?` Lo que entra después de fin de mes (≈ ${fmtM(peorMes.fuera)}, sobre todo crédito) queda para ${MESES[(mIdx+1)%12].toLowerCase()}.`:""} La proyección mensual da {fmtM(proy[0]?.saldo)} a fin de mes.</div>
+            <div className="csub" style={{padding:"4px 16px"}}>Cómo se cobra lo vendido (cierres desde el 12/10): tarjetas 47% al día hábil siguiente (lo del viernes y sábado, el lunes), efectivo 38% por buzonera (se deposita ~83%, el resto se va en gastos de caja), crédito 11% unos 17 días después, transferencias 4% el mismo día. Los fijos con fecha (sueldos, alquiler, BPS, IVA) van en su día; se reparten los otros gastos sin marcar {fmtM(peorMes.fijRep)} y el retiro que queda {fmtM(peorMes.ret)}; el último día se suman los intereses del sobregiro.{peorMes.fuera>1000?` Lo que entra después de fin de mes (≈ ${fmtM(peorMes.fuera)}, sobre todo crédito) queda para ${MESES[(mIdx+1)%12].toLowerCase()}.`:""} El gráfico de saldo proyectado arranca de este mismo fin de mes ({fmtM(peorMes.fin)}); para que dé bien, marcá en 💳 Pagos lo que ya pagaste.</div>
 
             {enLimite?<div className="banner" style={{borderColor:"#B91C1C",color:"#B91C1C"}}>🔴 Con este plan, en {enLimite.mes} el saldo proyectado ({fmtM(enLimite.saldo)}) pasa el límite del sobregiro ({fmtM(caja.limite)}). Conviene bajar el retiro o renovar el plazo fijo.</div>
              :enAlerta?<div className="banner" style={{borderColor:"#B45309",color:"#92400E"}}>⚠️ En {enAlerta.mes} el saldo proyectado ({fmtM(enAlerta.saldo)}) baja de tu límite de alerta ({fmtM(caja.alerta)}). Ese mes conviene reducir la parte variable del retiro.</div>
