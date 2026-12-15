@@ -1,0 +1,36 @@
+# Publica la app sola: cada vez que cambia el código en main, arma la app y deja la versión nueva en docs/
+# (GitHub Pages publica desde docs/). Es gratis porque el repositorio es público.
+name: Publicar la app
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "index.html", "vite.config.js", "package.json", "package-lock.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --outDir docs --emptyOutDir false
+      - name: Guardar la versión publicada
+        run: |
+          if [ -n "$(git status --porcelain docs)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs
+            git commit -m "publicar (automático)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "La versión publicada ya está al día."
+          fi

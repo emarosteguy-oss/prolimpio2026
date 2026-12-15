@@ -1421,6 +1421,13 @@ export default function App(){
   const [pideToque,setPideToque]=useState(false); // reconexión automática bloqueada por el navegador: un toque para reconectar
   const [syncStatus,setSyncStatus]=useState("disconnected"); // disconnected | syncing | ok | error
   const [sheetVentas,setSheetVentas]=useState([]);
+  // foto del cierre: se guarda en la misma fila de CierresCaja (columnas AA en adelante, en pedazos "img:"); se lee solo al tocar 📷
+  const [fotoVista,setFotoVista]=useState(null);
+  const verFoto=async(c)=>{ if(!token){showToast("Conectate primero para ver la foto","er");return;}
+    setFotoVista({fecha:c.fecha,src:null,cargando:true});
+    try{ const rows=await gapi_read(token,`CierresCaja!AA${c._i+2}:BZ${c._i+2}`,sidCierres||SHEET_ID); const partes=(rows[0]||[]).filter(x=>String(x).startsWith("img:")).map(x=>String(x).slice(4));
+      setFotoVista(partes.length?{fecha:c.fecha,src:"data:image/jpeg;base64,"+partes.join("")}:{fecha:c.fecha,src:null,sinFoto:true}); }
+    catch(e){ setFotoVista({fecha:c.fecha,src:null,sinFoto:true}); } };
   // total del día según el cierre de caja: POS + ERP contado + ERP tarjeta + crédito + transferencias
   const ventasCierres=useMemo(()=>sheetCierres2.map(c=>({fecha:c.fecha,monto:(c.ventaPos||0)+(c.ventasErp||0)+(c.tarjetaErp||0)+creditoFueraPos(c)+(c.transferencia||0),obs:"",origen:"Cierre"})).filter(v=>v.monto>0),[sheetCierres2]);
   const ventasExtra=useMemo(()=>{const fa=new Set(sheetVentas.map(v=>v.fecha)); return [...sheetVentas.map(v=>({...v,origen:"App"})),...ventasCierres.filter(v=>!fa.has(v.fecha))];},[sheetVentas,ventasCierres]);
@@ -2027,7 +2034,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
   // y, para los días que faltan, la venta esperada según la curva del mes. Pagos en su día de vencimiento; fijos y retiro repartidos.
   const peorMes=(()=>{const nd=new Date(yAct,mIdx+1,0).getDate(), hoyIso=hoyISO(), hoyN=hoyD.getDate(), finIso=isoDe(new Date(yAct,mIdx,nd,12));
     const pend=pendMes.reduce((s,p)=>s+p.monto,0), fij=fijosMesLista.reduce((s,c)=>s+c.monto,0);
-    const ret=Math.max(0,(+caja.retiroFijo||0)-(MES_EN_CURSO.idx===mIdx+(yAct-2026)*12?(MES_EN_CURSO.retiradoYa||0)+(saldoHoy.retTodos||0):retiradoMes));
+    const ret=Math.max(0,(+caja.retiroFijo||0)-retiradoMes); // 15/12/2026: lo retirado sale de los retiros cargados del mes (antes, de un número escrito a mano en el código)
     const desde=caja.saldoFecha||hoyIso; const habil=iso=>{const d=new Date(iso+"T12:00:00");return d.getDay()%6!==0&&!FERIADOS_BANCO.has(iso);};
     const hab0=iso=>habil(iso)?iso:diaHabilBancoSig(iso); const masDias=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return isoDe(d);};
     const entra={}, det={}; let fuera=0;
@@ -2060,6 +2067,15 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
     proy=proyectarCaja(cp); escProy=ESCENARIOS.map(e=>({...e,crec:crecEscenario(caja,e.k),p:proyectarCaja(cp,crecEscenario(caja,e.k))}));
     chartEsc=proy.map((r,i)=>{const o={mes:r.mes}; escProy.forEach(e=>{o[e.k]=e.p[i].saldo;}); return o;});
     sugerido=proy[0]?.retiro||0; minimo=proy.reduce((a,b)=>b.saldo<a.saldo?b:a,proy[0]); enLimite=proy.find(p=>p.saldo<caja.limite); enAlerta=proy.find(p=>p.saldo<caja.alerta); }
+  // aviso por mail: la app deja en la planilla de cierres (hoja Alertas) el mes en que el saldo proyectado baja de la alerta;
+  // un Apps Script de esa planilla lo revisa una vez por día y manda el mail. Solo desde el equipo de Esteban (no en modo caja).
+  const alertaClave=[minimo?.mes||"",Math.round((minimo?.saldo||0)/10000),enAlerta?.mes||"",enLimite?.mes||"",caja.alerta,caja.limite].join("|");
+  useEffect(()=>{ if(!token||modoCaja||!minimo) return; let vivo=true; (async()=>{ try{
+      const sid=sidCierres||SHEET_CIERRES; await gapi_ensure_sheet(token,"Alertas",["Actualizado","Mes más bajo","Saldo más bajo","Alerta","Límite sobregiro","Mes bajo la alerta","Mes sobre el límite","Escenario"],sid);
+      if(!vivo) return; const esc=(ESCENARIOS.find(e=>e.k===(caja.escSel||"medio"))||{}).n||"";
+      await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent("Alertas!A2:H2")}?valueInputOption=RAW`,{method:"PUT",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+        body:JSON.stringify({values:[[new Date().toISOString(),minimo.mes,Math.round(minimo.saldo),Number(caja.alerta)||0,Number(caja.limite)||0,enAlerta?.mes||"",enLimite?.mes||"",esc]]})});
+    }catch(e){} })(); return ()=>{vivo=false;}; },[token,modoCaja,alertaClave]); // eslint-disable-line
   const ir=(t,id)=>{setTab(t); setTimeout(()=>{try{const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); else window.scrollTo({top:0});}catch(e){}},150);};
   const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"control",label:"🧾 Caja"},{id:"ventas",label:"📈 Ventas"},{id:"pagos",label:"💳 Pagos"},{id:"proy",label:"🔮 Proyección"},{id:"compras",label:"📦 Compras"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"}];
 
@@ -2084,6 +2100,10 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
       {!modoCaja&&<nav className="nav">
         {TABS.map(n=><button key={n.id} className={`nav-btn${tab===n.id?" active":""}`} onClick={()=>{setTab(n.id);try{window.scrollTo({top:0});}catch(e){}}}>{n.label}</button>)}
       </nav>}
+      {fotoVista&&<div onClick={()=>setFotoVista(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.8)",zIndex:2000,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:12}}>
+        <div style={{color:"#fff",fontWeight:700,marginBottom:8}}>Cierre del {fCorta(fotoVista.fecha)} · tocá para cerrar</div>
+        {fotoVista.src?<img src={fotoVista.src} alt="Foto del cierre" style={{maxWidth:"100%",maxHeight:"85vh",borderRadius:8,background:"#fff"}}/>:<div style={{color:"#fff"}}>{fotoVista.cargando?"Cargando la foto…":"Este cierre no tiene foto guardada."}</div>}
+      </div>}
       <main style={{paddingBottom:48,paddingTop:6}}>
 
         {tab==="hoy"&&<div className="gap">
@@ -2368,7 +2388,17 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             {!modoCaja&&ord.length>0&&<div className="card tw"><table><thead><tr><th>Día</th><th>Cajera</th><th>Venta POS</th><th>Crédito</th><th>Transf.</th><th>Depósito</th><th>Dif.</th><th></th></tr></thead>
               <tbody>{ord.slice(0,15).map(c=>{const d=difCierre(c);return <tr key={c._i}><td style={{fontWeight:600}}>{fCorta(c.fecha)}</td><td>{c.cajero||"—"}</td><td>{fmtM(c.ventaPos||0)}</td><td>{c.credito?fmtM(c.credito):"—"}</td><td>{c.transferencia?fmtM(c.transferencia):"—"}</td><td>{c.deposito?fmtM(c.deposito):"—"}</td>
                 <td>{d!=null?<span className={`tag ${Math.abs(d)<=50?"tg":Math.abs(d)<=300?"ty":"tr"}`}>{d>0?"+":""}{d}</span>:"—"}{(()=>{const m=noCuadra(c);return m.length?<span className="tag ty" style={{marginLeft:4,cursor:"help"}} title={m.map(x=>x.txt).join("\n")} onClick={()=>showToast("No cuadra: "+m.map(x=>x.txt).join("; "))}>no cuadra</span>:null;})()}</td>
-                <td><button onClick={()=>borrarCierre2(c._i)} style={{background:"rgba(232,68,0,0.12)",border:"none",color:"#C2410C",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.85rem"}}>✕</button></td></tr>;})}</tbody></table></div>}
+                <td style={{whiteSpace:"nowrap"}}><button onClick={()=>verFoto(c)} title="Ver la foto del cierre" style={{background:"var(--hover)",border:"1px solid var(--border)",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.85rem",marginRight:4}}>📷</button><button onClick={()=>borrarCierre2(c._i)} style={{background:"rgba(232,68,0,0.12)",border:"none",color:"#C2410C",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.85rem"}}>✕</button></td></tr>;})}</tbody></table></div>}
+          {!modoCaja&&(()=>{ // cierres que no coinciden con la venta del día en la planilla de ventas
+            const pl={}; VENTAS_DIA_PLANILLA.forEach(v=>{pl[v.fecha]=Number(v.monto)||0;}); sheetVentas.forEach(v=>{ if(v.fecha&&Number(v.monto)>0&&pl[v.fecha]==null) pl[v.fecha]=Number(v.monto); });
+            const desde=isoDe(new Date(Date.now()-45*864e5));
+            const difs=ventasCierres.filter(c=>c.fecha>=desde&&pl[c.fecha]!=null).map(c=>({fecha:c.fecha,cierre:c.monto,planilla:pl[c.fecha],dif:pl[c.fecha]-c.monto})).filter(x=>Math.abs(x.dif)>1000).sort((a,b)=>a.fecha<b.fecha?1:-1);
+            const sinCierre=Object.keys(pl).filter(f=>f>=desde&&!ventasCierres.some(c=>c.fecha===f)).sort().reverse();
+            if(!difs.length&&!sinCierre.length) return null;
+            return <div className="card" style={{borderLeft:"5px solid #B45309"}}><div className="ctitle">Cierres que no coinciden con la planilla de ventas</div>
+              {difs.length>0&&<div className="tw"><table className="tcomp"><thead><tr><th>Día</th><th>Cierre</th><th>Planilla</th><th>Diferencia</th></tr></thead><tbody>{difs.slice(0,10).map(x=><tr key={x.fecha}><td style={{fontWeight:600}}>{fCorta(x.fecha)}</td><td>{fmtM(x.cierre)}</td><td>{fmtM(x.planilla)}</td><td><span className="tag ty">{x.dif>0?"+":""}{fmtM(x.dif)}</span></td></tr>)}</tbody></table></div>}
+              {sinCierre.length>0&&<div className="csub">Días con venta en la planilla y sin cierre guardado: {sinCierre.slice(0,8).map(fCorta).join(", ")}.</div>}
+              <div className="tsm" style={{marginTop:6}}>Si la planilla tiene más, lo más común es que falte cargar en el cierre las ventas a crédito o las transferencias del día.</div></div>;})()}
 
             {modoCaja&&<button className="btn btn-s" style={{marginTop:20}} onClick={salirModoCaja}>🔒 Salir del modo caja</button>}
             </>;
