@@ -24,10 +24,14 @@ const CSS = `
   :root{
     --bg:#FFF3E6;--bg2:#FFF8F0;--bg3:#FFFFFF;--card:#FFFFFF;--border:#F2C9A0;
     --accent:#E84400;--accent2:#C2410C;--warn:#B45309;
-    --text:#1F0D05;--text2:#7A2E0A;--text3:#8A4A2A;
+    --text:#1F0D05;--text2:#7A2E0A;--text3:#8A4A2A;--grid:#F6DCC2;--hover:#FFF6EC;color-scheme:light;
     --radius:12px;--radius-sm:7px;
     --font:'Barlow',sans-serif;--font-cond:'Barlow Condensed',sans-serif;
   }
+  @media (prefers-color-scheme: dark){:root{--bg:#17100B;--bg2:#1F1610;--bg3:#271B13;--card:#221811;--border:#4A3222;--text:#F5E9DF;--text2:#F2B48C;--text3:#C9A58A;--grid:#3A2A1F;--hover:#2C1F16;color-scheme:dark}
+    .tg{background:#163A22!important;color:#A7E3B9!important}.tr{background:#4A1A16!important;color:#F7B4AC!important}.ty{background:#43320F!important;color:#F5D58A!important}
+    .delta.up{background:#163A22;color:#A7E3B9}.delta.dn{background:#4A1A16;color:#F7B4AC}.delta.wr{background:#43320F;color:#F5D58A}
+    .cval.ac,.tac{color:#FF8A4C}}
   html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;font-weight:500;-webkit-font-smoothing:antialiased}
   .app{display:flex;flex-direction:column;min-height:100vh;max-width:1400px;margin:0 auto;padding:0 16px}
   .header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 12px;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap}
@@ -42,8 +46,8 @@ const CSS = `
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
   .nav{display:flex;gap:4px;padding:10px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:0;z-index:20;background:var(--bg)} /* las pestañas quedan arriba al bajar en el celular */
   .nav::-webkit-scrollbar{display:none}
-  .nav-btn{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:#FFFFFF;color:var(--text2);font-family:var(--font);font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
-  .nav-btn:hover{background:#FFE8D6;color:var(--text)}
+  .nav-btn{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text2);font-family:var(--font);font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+  .nav-btn:hover{background:var(--hover);color:var(--text)}
   .nav-btn.active{background:#E84400;color:#fff;border-color:#E84400;font-weight:700}
   .abar{height:3px;background:linear-gradient(90deg,#e84400,#ffa500,transparent);border-radius:2px;margin-bottom:18px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -78,6 +82,16 @@ const CSS = `
   .btn-s:hover{color:var(--text);border-color:#E84400}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .tw{overflow-x:auto}
+  .tfix tr>*:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+  details.nota{margin-top:8px}
+  details.nota>summary{cursor:pointer;color:var(--text2);font-weight:700;font-size:.88rem;list-style:none;padding:4px 0}
+  details.nota>summary::-webkit-details-marker{display:none}
+  details.nota>summary::before{content:'▸ ';}
+  details.nota[open]>summary::before{content:'▾ ';}
+  [id^="ir-"]{scroll-margin-top:64px}
+  .qbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .qbtn{flex:1 1 30%;min-width:96px;padding:12px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);color:var(--text);font-family:var(--font);font-weight:700;font-size:.95rem;cursor:pointer}
+  .qbtn:active{background:var(--hover)}
   .tcomp th,.tcomp td{padding:8px 5px}
   .tcomp td{font-size:.88rem}
   .tcomp .tag{padding:2px 6px;white-space:nowrap}
@@ -86,14 +100,14 @@ const CSS = `
   .thist .tsm{font-size:.72rem}
   table{width:100%;border-collapse:collapse;font-size:.83rem}
   th{text-align:left;padding:10px 12px;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);border-bottom:1px solid var(--border);font-weight:700;white-space:nowrap}
-  td{padding:11px 12px;font-size:.98rem;color:var(--text);border-bottom:1px solid #F6DCC2;vertical-align:middle}
+  td{padding:11px 12px;font-size:.98rem;color:var(--text);border-bottom:1px solid var(--grid);vertical-align:middle}
   tr:last-child td{border-bottom:none}
-  tr:hover td{background:#FFF6EC}
+  tr:hover td{background:var(--hover)}
   .tag{display:inline-block;padding:3px 9px;border-radius:10px;font-size:.86rem;font-weight:700}
   .tg{background:#E6F4EA;color:#14532D}
   .tr{background:#FDE4E1;color:#B91C1C}
   .ty{background:#FEF3C7;color:#92400E}
-  .ai-panel{background:#FFF8F0;border:1px solid #F2C9A0;border-radius:var(--radius);padding:20px}
+  .ai-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
   .ai-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px}
   .ai-ico{width:34px;height:34px;background:linear-gradient(135deg,#e84400,#c03000);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 10px rgba(232,68,0,0.4)}
   .ai-ttl{font-family:var(--font-cond);font-size:1.15rem;color:#C2410C;font-weight:700}
@@ -125,13 +139,25 @@ const CSS = `
 const cM=v=>{if(v==null||isNaN(v))return"—";const a=Math.abs(v),sg=v<0?"-":"";return a>=1e6?`${sg}$${fmt(a/1e6,2)}M`:`${sg}$${fmt(a/1e3,0)}k`;};
 const fmt=(n,d=0)=>{if(n==null||isNaN(n))return"—";return new Intl.NumberFormat("es-UY",{maximumFractionDigits:d,minimumFractionDigits:d}).format(n)};
 const fmtM=n=>{if(n==null||isNaN(n))return"—";const a=Math.abs(n),sg=n<0?"-":"";if(a>=1e6)return`${sg}$${(a/1e6).toFixed(2)}M`;return`${sg}$${fmt(a)}`};
+const AXX={stroke:"var(--text2)",tick:{fontSize:11,fill:"var(--text2)"},tickLine:false,minTickGap:4};
+const AXY={stroke:"var(--text2)",tick:{fontSize:11,fill:"var(--text2)"},tickLine:false,width:48};
 const ejeM=v=>{const a=Math.abs(v),sg=v<0?"-":"";return a>=1e6?`${sg}${fmt(a/1e6,1)}M`:a>=1e3?`${sg}${fmt(a/1e3,0)}k`:`${sg}${fmt(a,0)}`;};
 const pct=(a,b)=>{if(!b)return null;return(a-b)/b*100};
 
+// tooltip compacto para el gráfico de escenarios: el elegido grande, los otros chicos, en una caja angosta arriba
+const TTesc=({active,payload,label,sel})=>{
+  if(!active||!payload?.length)return null;
+  const el=payload.find(p=>p.dataKey===sel)||payload[0], otros=payload.filter(p=>p!==el);
+  return<div style={{background:"var(--card)",border:"1px solid var(--border)",borderRadius:8,padding:"6px 9px",fontSize:"0.78rem",color:"var(--text)",boxShadow:"0 2px 8px rgba(0,0,0,.12)",maxWidth:170}}>
+    <div style={{color:"var(--text2)",fontWeight:700}}>{label}</div>
+    <div style={{color:el.color,fontWeight:700,fontSize:"0.95rem"}}>{fmtM(el.value)}</div>
+    {otros.map((p,i)=><div key={i} style={{color:p.color}}>{String(p.name).split(" (")[0]}: {fmtM(p.value)}</div>)}
+  </div>;
+};
 const TT=({active,payload,label})=>{
   if(!active||!payload?.length)return null;
-  return<div style={{background:"#FFFFFF",border:"1px solid #F2C9A0",borderRadius:8,padding:"10px 14px",fontSize:"0.9rem",color:"#1F0D05"}}>
-    <div style={{color:"#7A2E0A",marginBottom:6,fontWeight:700}}>{label}</div>
+  return<div style={{background:"var(--card)",border:"1px solid var(--border)",borderRadius:8,padding:"6px 10px",fontSize:"0.8rem",boxShadow:"0 2px 8px rgba(0,0,0,.12)",color:"var(--text)"}}>
+    <div style={{color:"var(--text2)",marginBottom:6,fontWeight:700}}>{label}</div>
     {payload.map((p,i)=><div key={i} style={{color:p.color,marginBottom:2}}>{p.name}: <strong>{fmtM(p.value)}</strong></div>)}
   </div>;
 };
@@ -1869,7 +1895,7 @@ export default function App(){
   const crec26real = pct(real26EneSet, real25EneAbr);
   // Also include new daily sales loaded from sheets
   const sheetVentasTotal = sheetVentas.filter(v=>v.fecha&&v.fecha.startsWith("2026")&&!isNaN(Number(v.monto))).reduce((s,v)=>s+Number(v.monto),0);
-  const cvM=VM.map(r=>({mes:r.mes,"2024":r["2024"]/1000,"2025":r["2025"]/1000,"2026":r["2026"]?r["2026"]/1000:undefined}));
+  const cvM=VM.map(r=>({mes:r.mes,"2024":r["2024"],"2025":r["2025"],"2026":r["2026"]||undefined}));
   const cvT=TK.map(r=>({mes:r.mes,"Cant 25":r.c25,"Cant 26":r.c26}));
 
   const runAI=async(q)=>{
@@ -2034,7 +2060,8 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
     proy=proyectarCaja(cp); escProy=ESCENARIOS.map(e=>({...e,crec:crecEscenario(caja,e.k),p:proyectarCaja(cp,crecEscenario(caja,e.k))}));
     chartEsc=proy.map((r,i)=>{const o={mes:r.mes}; escProy.forEach(e=>{o[e.k]=e.p[i].saldo;}); return o;});
     sugerido=proy[0]?.retiro||0; minimo=proy.reduce((a,b)=>b.saldo<a.saldo?b:a,proy[0]); enLimite=proy.find(p=>p.saldo<caja.limite); enAlerta=proy.find(p=>p.saldo<caja.alerta); }
-  const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"ventas",label:"📈 Ventas"},{id:"control",label:"🧾 Caja"},{id:"pagos",label:"💳 Pagos"},{id:"compras",label:"📦 Compras"},{id:"proy",label:"🔮 Proyección"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"}];
+  const ir=(t,id)=>{setTab(t); setTimeout(()=>{try{const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); else window.scrollTo({top:0});}catch(e){}},150);};
+  const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"control",label:"🧾 Caja"},{id:"ventas",label:"📈 Ventas"},{id:"pagos",label:"💳 Pagos"},{id:"proy",label:"🔮 Proyección"},{id:"compras",label:"📦 Compras"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"}];
 
 
   return<>
@@ -2061,6 +2088,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
 
         {tab==="hoy"&&<div className="gap">
           <div className="abar"/>
+          <div className="qbtns">
+            <button className="qbtn" onClick={()=>ir("carga","ir-venta")}>➕ Venta del día</button>
+            <button className="qbtn" onClick={()=>ir("proy","ir-retiro")}>➖ Retiro</button>
+            <button className="qbtn" onClick={()=>ir("pagos","ir-pagos")}>💳 Marcar un pago</button>
+          </div>
           {!token&&<div className="banner">🔗 <span>Tocá <strong style={{color:"#C2410C",cursor:"pointer"}} onClick={handleLogin}>"Conectar Sheets"</strong> arriba para ver tus pagos, retiros y saldos guardados.</span></div>}
           <div className="card" style={{borderLeft:"5px solid #E84400"}}>
             <div className="ctitle">Saldo estimado de hoy</div>
@@ -2186,7 +2218,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <div className="card"><div className="ctitle">Acumulado {CR.anio}</div><div className="cval">{(CR.ytd>=0?"+":"")+fmt(CR.ytd,1)}%</div><div className="csub">Meses cerrados del año</div></div>
               {/* la tarjeta del mes en curso se sacó: repetía los números de arriba (12/12/2026) */}
             </div>
-            <div className="card tw"><table className="tcomp thist"><thead><tr><th>Mes</th><th>Año ant./día</th><th>Este año/día</th><th>Crec.</th></tr></thead>
+            <div className="card tw"><table className="tcomp thist tfix"><thead><tr><th>Mes</th><th>Año ant./día</th><th>Este año/día</th><th>Crec.</th></tr></thead>
               <tbody>{[...CR.meses].reverse().slice(0,12).map((x,i)=><tr key={i}><td style={{fontWeight:600}}>{x.mes}</td><td>{cM(x.pdPrev)}<div className="tsm">{x.dhP} días</div></td><td>{cM(x.pd)}<div className="tsm">{x.dh} días</div></td>
                 <td><span className={`tag ${x.pct>=10?"tg":x.pct>=0?"ty":"tr"}`}>{(x.pct>=0?"+":"")+fmt(x.pct,1)}%</span>{Math.abs(x.pctTot-x.pct)>=0.05&&<div className="tsm">total {(x.pctTot>=0?"+":"")+fmt(x.pctTot,1)}%</div>}</td></tr>)}</tbody></table></div>
           <div className="sh"><span className="st">Tickets</span></div>
@@ -2215,13 +2247,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <td>{dp!=null?<span className={`tag ${dp>=0?"tg":"tr"}`}>{dp>=0?"+":""}{fmt(dp,1)}%</span>:"—"}</td>
             </tr>;
           })}</tbody></table></div></div>
-          <div><div className="sh"><span className="st">Ventas mensuales</span><span className="ss">2024, 2025 y 2026 — en miles $</span></div>
+          <div><div className="sh"><span className="st">Ventas mensuales</span><span className="ss">2024, 2025 y 2026</span></div>
           <div className="card"><div className="ch"><ResponsiveContainer width="100%" height="100%">
             <BarChart data={cvM} barGap={2}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-              <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-              <YAxis stroke="#7A2E0A" fontSize={12} tickFormatter={v=>`${v}k`}/>
-              <Tooltip content={<TT/>}/><Legend wrapperStyle={{fontSize:"0.9rem",color:"#7A2E0A"}}/>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+              <XAxis dataKey="mes" {...AXX}/>
+              <YAxis {...AXY} tickFormatter={ejeM}/>
+              <Tooltip content={<TT/>}/><Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
               <Bar dataKey="2024" fill="#7a3800" radius={[3,3,0,0]}/>
               <Bar dataKey="2025" fill="#e84400" radius={[3,3,0,0]}/>
               <Bar dataKey="2026" fill="#B91C1C" radius={[3,3,0,0]}/>
@@ -2231,10 +2263,10 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div><div className="sh"><span className="st">Promedio diario</span></div>
             <div className="card"><div className="ch"><ResponsiveContainer width="100%" height="100%">
               <LineChart data={PD}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-                <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-                <YAxis stroke="#7A2E0A" fontSize={12} tickFormatter={v=>`${Math.round(v/1000)}k`}/>
-                <Tooltip content={<TT/>}/><Legend wrapperStyle={{fontSize:"0.9rem",color:"#7A2E0A"}}/>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                <XAxis dataKey="mes" {...AXX}/>
+                <YAxis {...AXY} tickFormatter={ejeM}/>
+                <Tooltip content={<TT/>}/><Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
                 <Line type="monotone" dataKey="2024" stroke="#d4956a" dot={false} strokeWidth={2}/>
                 <Line type="monotone" dataKey="2025" stroke="#e84400" dot={false} strokeWidth={2.5}/>
                 <Line type="monotone" dataKey="2026" stroke="#B91C1C" dot={false} strokeWidth={2.5} strokeDasharray="5 3"/>
@@ -2243,10 +2275,10 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div><div className="sh"><span className="st">Tickets emitidos</span></div>
             <div className="card"><div className="ch"><ResponsiveContainer width="100%" height="100%">
               <BarChart data={cvT}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-                <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-                <YAxis stroke="#7A2E0A" fontSize={12}/>
-                <Tooltip content={<TT/>}/><Legend wrapperStyle={{fontSize:"0.9rem",color:"#7A2E0A"}}/>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                <XAxis dataKey="mes" {...AXX}/>
+                <YAxis {...AXY}/>
+                <Tooltip content={<TT/>}/><Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
                 <Bar dataKey="Cant 25" fill="#d4956a" radius={[3,3,0,0]}/>
                 <Bar dataKey="Cant 26" fill="#e84400" radius={[3,3,0,0]}/>
               </BarChart>
@@ -2257,7 +2289,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
         {tab==="control"&&<div className="gap">
           <div className="abar"/>
           {!token&&<div className="banner" style={{borderColor:"#B45309"}}>⚠️ Tocá <b>&nbsp;Conectar Sheets&nbsp;</b> arriba para poder guardar el cierre.</div>}
-          {token&&!modoCaja&&(()=>{const u=[...sheetCierres2].sort((x,y)=>x.fecha<y.fecha?1:-1)[0];if(!u)return <div className="tsm" style={{padding:"0 4px"}}>Se actualiza sola cada 3 minutos{actCierres?` · última: ${actCierres}`:""}</div>;const d=difCierre(u);const c=d==null?"#8A4A2A":Math.abs(d)<=50?"#15803D":Math.abs(d)<=300?"#B45309":"#B91C1C";
+          {token&&!modoCaja&&(()=>{const u=[...sheetCierres2].sort((x,y)=>x.fecha<y.fecha?1:-1)[0];if(!u)return <div className="tsm" style={{padding:"0 4px"}}>Se actualiza sola cada 3 minutos{actCierres?` · última: ${actCierres}`:""}</div>;const d=difCierre(u);const c=d==null?"var(--text3)":Math.abs(d)<=50?"#15803D":Math.abs(d)<=300?"#B45309":"#B91C1C";
             return <div className="card" style={{borderLeft:`5px solid ${c}`}}><div className="ctitle">Último cierre · {fCorta(u.fecha)}{u.cajero?` · ${u.cajero}`:""}</div>
               <div style={{display:"flex",gap:18,flexWrap:"wrap",marginTop:6,fontSize:"1rem"}}><span>Venta POS <b>{fmtM(u.ventaPos||0)}</b></span>{u.credito?<span>Crédito <b>{fmtM(u.credito)}</b></span>:null}{u.transferencia?<span>Transf. <b>{fmtM(u.transferencia)}</b></span>:null}{u.deposito?<span>Depósito <b>{fmtM(u.deposito)}</b></span>:null}<span style={{color:c,fontWeight:700}}>Diferencia {d==null?"—":`${d>0?"+":""}${d}`}</span></div>
               <div className="tsm" style={{marginTop:6}}>Se actualiza sola cada 3 minutos{actCierres?` · última: ${actCierres}`:""}</div></div>;})()}
@@ -2302,7 +2334,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               {leido&&leido.modelo&&<div className="tsm" style={{marginTop:8}}>Leído con {leido.modelo.replace(":free","")}. Revisá que los números coincidan con el papel.</div>}
               {leido&&leido.error&&<div className="tsm" style={{marginTop:8,color:"#B91C1C"}}>No se pudo leer automáticamente. Completá los números a mano.
                 <details style={{marginTop:6}}><summary style={{cursor:"pointer"}}>Ver detalle ({(leido.errores||[]).length} modelos probados)</summary>
-                  <div style={{marginTop:6,fontSize:".82rem",color:"#7A2E0A",wordBreak:"break-word"}}>{(leido.errores||[leido.error]).map((x,i)=><div key={i} style={{marginBottom:4}}>• {x}</div>)}{leido.fuente?<div>Lista de modelos: {leido.fuente}</div>:null}</div></details>
+                  <div style={{marginTop:6,fontSize:".82rem",color:"var(--text2)",wordBreak:"break-word"}}>{(leido.errores||[leido.error]).map((x,i)=><div key={i} style={{marginBottom:4}}>• {x}</div>)}{leido.fuente?<div>Lista de modelos: {leido.fuente}</div>:null}</div></details>
                 {leido.sinSaldo&&<div style={{marginTop:8,color:"#92400E"}}>💡 Los modelos gratuitos fallan seguido (saturados). Para que lea siempre: entrá a openrouter.ai → Credits con la cuenta de esta clave y cargá USD 5. La app usa primero Gemini Flash, que cuesta menos de 1 centavo de dólar por cierre.</div>}</div>}
             </div>
 
@@ -2352,7 +2384,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <div className="fl"><label className="flabel">Fecha del depósito</label><input type="date" className="finput" value={deF.fecha} onChange={e=>setDeF(p=>({...p,fecha:e.target.value}))}/></div>
                 <div className="fl"><label className="flabel">Tipo</label><select className="finput" value={deF.tipo} onChange={e=>setDeF(p=>({...p,tipo:e.target.value}))}><option value="Tarjetas">Tarjetas (acreditación del banco)</option><option value="Efectivo">Efectivo (depósito de la encargada)</option></select></div>
                 <div className="fl"><label className="flabel">Cuenta</label><select className="finput" value={deF.cuenta} onChange={e=>setDeF(p=>({...p,cuenta:e.target.value}))}><option>Santander</option><option>BROU</option></select></div>
-                <div className="fl"><label className="flabel">Monto</label><input type="number" className="finput" value={deF.monto} onChange={e=>setDeF(p=>({...p,monto:e.target.value}))}/></div>
+                <div className="fl"><label className="flabel">Monto</label><input type="number" inputMode="decimal" className="finput" value={deF.monto} onChange={e=>setDeF(p=>({...p,monto:e.target.value}))}/></div>
                 <div className="fl"><label className="flabel">Observación</label><input type="text" className="finput" placeholder="opcional" value={deF.obs} onChange={e=>setDeF(p=>({...p,obs:e.target.value}))}/></div>
               </div>
               <button className="btn btn-p" style={{marginTop:12}} onClick={saveDeposito}>💾 Guardar depósito</button>
@@ -2366,7 +2398,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 {(()=>{const k=hoyISO().slice(0,7);const r=COM.real[k];return <div className="tsm" style={{marginTop:4}}>{r?`Este mes: ${fmt(r.tasa,1)}% sobre tarjetas ≈ ${fmtM(r.monto)} (se usa como gasto)`:`Se usa ${fmt(COM.pct,1)}% de las ventas como gasto hasta tener 8 días acreditados en el mes`}</div>;})()}</div>
               <div className="card"><div className="ctitle">Efectivo a depositar</div><div className="cval">{fmtM(K.efVendNeto)}</div><div className="csub">Efectivo POS + ventas ERP − gastos en efectivo{K.desde?` · cierres del ${fCorta(K.desde)} al ${fCorta(K.hasta)}`:""}</div></div>
               <div className="card"><div className="ctitle">Efectivo depositado</div><div className="cval">{fmtM(K.efDepTot)}</div><div className="csub">Depósitos de efectivo de esos mismos días (sin repetir los que vienen en el cierre)</div></div>
-              <div className="card"><div className="ctitle">Efectivo pendiente</div><div className="cval" style={{color:K.efPendiente>50000?"#B45309":"#1F0D05"}}>{fmtM(K.efPendiente)}</div><div className="csub">Debería estar en la caja ERP{(()=>{const u=[...sheetCierres].filter(c=>c.saldoErp!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return u?` · último saldo ERP informado ${fmtM(u.saldoErp)} (${fCorta(u.fecha)})`:"";})()}</div></div>
+              <div className="card"><div className="ctitle">Efectivo pendiente</div><div className="cval" style={{color:K.efPendiente>50000?"#B45309":"var(--text)"}}>{fmtM(K.efPendiente)}</div><div className="csub">Debería estar en la caja ERP{(()=>{const u=[...sheetCierres].filter(c=>c.saldoErp!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return u?` · último saldo ERP informado ${fmtM(u.saldoErp)} (${fCorta(u.fecha)})`:"";})()}</div></div>
             </div>
             <div className="card tw"><table><thead><tr><th>Día</th><th>Venta</th><th>Tarjetas</th><th>Acreditado</th><th>Efectivo neto</th><th>Depositado</th><th>%</th><th></th></tr></thead>
               <tbody>{ultimos.map(f=><tr key={f._i}>
@@ -2404,13 +2436,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           })()}
         </div>}
 
-        {tab==="pagos"&&<div className="gap">
+        {tab==="pagos"&&<div className="gap" id="ir-pagos">
           <div className="abar"/>
             <div className="card" style={{borderLeft:"4px solid #E84400"}}>
                 <div className="ctitle">Saldo estimado de hoy</div>
                 <div className="cval" style={{color:saldoHoy.est<0?"#B91C1C":"#14532D"}}>{fmtM(saldoHoy.est)}</div>
                 <div className="grid2" style={{marginTop:6}}><div><div className="ctitle">BROU</div><div style={{fontWeight:700}}>{fmtM(saldoHoy.brou)}</div></div><div><div className="ctitle">Santander</div><div style={{fontWeight:700}}>{fmtM(saldoHoy.sant)}</div></div></div>
-                <div className="csub" style={{marginTop:6}}>Parte del último saldo guardado ({caja.saldoFecha?caja.saldoFecha.split("-").reverse().join("/"):"—"}) y le suma o resta en su cuenta lo que cargues después: depósitos {fmtM(saldoHoy.dep)}, pagos {fmtM(saldoHoy.pag)} y retiros {fmtM(saldoHoy.ret)}. Lo pagado o retirado desde el efectivo de la caja no cambia los bancos. Al guardar un saldo real nuevo, vuelve a empezar desde ahí.</div>
+                <details className="nota"><summary>¿Cómo se calcula?</summary><div className="csub" style={{marginTop:6}}>Parte del último saldo guardado ({caja.saldoFecha?caja.saldoFecha.split("-").reverse().join("/"):"—"}) y le suma o resta en su cuenta lo que cargues después: depósitos {fmtM(saldoHoy.dep)}, pagos {fmtM(saldoHoy.pag)} y retiros {fmtM(saldoHoy.ret)}. Lo pagado o retirado desde el efectivo de la caja no cambia los bancos. Al guardar un saldo real nuevo, vuelve a empezar desde ahí.</div></details>
               </div>
             <div className="sh"><span className="st">Costos fijos del mes</span><span className="ss">Tocá uno para marcarlo pagado</span></div>
             {(()=>{const d=new Date();const mes=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
@@ -2420,12 +2452,12 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <div className="csub" style={{marginBottom:8}}>{MESES[d.getMonth()]}: pagado {fmtM(pagado)} · falta pagar ~{fmtM(falta)}</div>
                 {lista.map(x=>{const K=x.K;return <div key={K} style={{padding:"10px 0",borderBottom:"1px solid #F6DCC2"}}>
                   <div onClick={()=>{if(x.pg){if(x.pg.planilla){showToast("Figura pagado en la planilla");return;}if(window.confirm("¿Desmarcar este pago?"))deleteRow("Pagos",x.pg._i);}else setPagoEdit({clave:K,concepto:x.nombre,monto:x.monto,mes,fecha:hoyISO()});}} style={{display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer",gap:10}}>
-                    <span style={{fontWeight:600,textDecoration:x.pg?"line-through":"none",color:x.pg?"#8A4A2A":"#1F0D05"}}>{x.pg?"✅":"⬜"} {x.nombre}</span>
+                    <span style={{fontWeight:600,textDecoration:x.pg?"line-through":"none",color:x.pg?"var(--text3)":"var(--text)"}}>{x.pg?"✅":"⬜"} {x.nombre}</span>
                     <span>{x.pg?<span className="tag tg">Pagado {fmtM(x.pg.monto)}{x.pg.planilla?" · según planilla":" · "+x.pg.fecha.split("-").reverse().slice(0,2).join("/")}</span>:<span className="tsm">~{fmtM(x.monto)}</span>}</span>
                   </div>
                   {pagoEdit&&pagoEdit.clave===K&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
                     <input type="date" className="finput" style={{maxWidth:160}} value={pagoEdit.fecha} onChange={e=>setPagoEdit(p=>({...p,fecha:e.target.value}))}/>
-                    <input type="number" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
+                    <input type="number" inputMode="decimal" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
                     <select className="finput" style={{maxWidth:170}} value={pagoEdit.cuenta||"Santander"} onChange={e=>setPagoEdit(p=>({...p,cuenta:e.target.value}))}>{CUENTAS.map(c=><option key={c}>{c}</option>)}</select>
                     <button className="btn btn-p" onClick={marcarPago}>✓ Confirmar pago</button><button className="btn btn-s" onClick={()=>setPagoEdit(null)}>Cancelar</button></div>}
                 </div>;})}
@@ -2463,7 +2495,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                   <td className="tac">{fmtM(p.monto)}</td></tr>
                   {pagoEdit&&pagoEdit.clave===K&&<tr><td colSpan={4}>{<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
                     <input type="date" className="finput" style={{maxWidth:160}} value={pagoEdit.fecha} onChange={e=>setPagoEdit(p=>({...p,fecha:e.target.value}))}/>
-                    <input type="number" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
+                    <input type="number" inputMode="decimal" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
                     <select className="finput" style={{maxWidth:170}} value={pagoEdit.cuenta||"Santander"} onChange={e=>setPagoEdit(p=>({...p,cuenta:e.target.value}))}>{CUENTAS.map(c=><option key={c}>{c}</option>)}</select>
                     <button className="btn btn-p" onClick={marcarPago}>✓ Confirmar pago</button><button className="btn btn-s" onClick={()=>setPagoEdit(null)}>Cancelar</button></div>}</td></tr>}</React.Fragment>;})}</tbody></table></div>
               </details>
@@ -2476,10 +2508,10 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             return <div className="card">
               <div className="fg">
                 <div className="fl"><label className="flabel">Fecha</label><input type="date" className="finput" value={caja.saldoFecha} onChange={e=>setCaja({saldoFecha:e.target.value})}/></div>
-                <div className="fl"><label className="flabel">BROU ($)</label><input type="number" className="finput" value={caja.brou} onChange={setAcc("brou")}/></div>
-                <div className="fl"><label className="flabel">Santander ($) — negativo si es sobregiro</label><input type="number" className="finput" value={caja.santUyu} onChange={setAcc("santUyu")}/></div>
-                <div className="fl"><label className="flabel">Santander (USD)</label><input type="number" className="finput" value={caja.santUsd} onChange={setAcc("santUsd")}/></div>
-                <div className="fl"><label className="flabel">Tipo de cambio ($/USD)</label><input type="number" className="finput" value={caja.tc} onChange={setAcc("tc")}/></div>
+                <div className="fl"><label className="flabel">BROU ($)</label><input type="number" inputMode="decimal" className="finput" value={caja.brou} onChange={setAcc("brou")}/></div>
+                <div className="fl"><label className="flabel">Santander ($) — negativo si es sobregiro</label><input type="number" inputMode="decimal" className="finput" value={caja.santUyu} onChange={setAcc("santUyu")}/></div>
+                <div className="fl"><label className="flabel">Santander (USD)</label><input type="number" inputMode="decimal" className="finput" value={caja.santUsd} onChange={setAcc("santUsd")}/></div>
+                <div className="fl"><label className="flabel">Tipo de cambio ($/USD)</label><input type="number" inputMode="decimal" className="finput" value={caja.tc} onChange={setAcc("tc")}/></div>
               </div>
               <div style={{marginTop:12,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
                 <div><div className="ctitle">Neto en pesos</div><div className="cval" style={{color:neto<0?"#B91C1C":""}}>{fmtM(neto)}</div></div>
@@ -2513,13 +2545,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <td>{f.faltaKg>0?<span className={`tag ${f.cubreExtra>0&&f.faltaFinal===0?"tg":f.faltaKg<=PS.tope*0.2?"ty":"tr"}`}>{fmt(f.faltaKg)} kg</span>:"—"}
                   <div className="tsm">{f.cubreExtra>0?(f.faltaFinal>0?`extra cubre ${fmt(f.cubreExtra)}; faltan ${fmt(f.faltaFinal)}`:"lo cubre el extra"):f.faltaKg>0&&f.faltaKg<=PS.tope*0.2?"pedir +":f.faltaKg>0?"2º pedido":""}</div></td></tr>)}</tbody></table></div>
             <div className="card"><div className="fg">
-              <div className="fl"><label className="flabel">Precio promedio SUBATIR ($/kg)</label><input type="number" step="0.5" className="finput" value={caja.precioKg} onChange={num("precioKg")}/></div>
-              <div className="fl"><label className="flabel">Tope por pedido (kg)</label><input type="number" className="finput" value={caja.topeKg} onChange={num("topeKg")}/></div>
-              <div className="fl"><label className="flabel">SUBATIR como % de las ventas</label><input type="number" step="0.1" className="finput" value={caja.pctSub} onChange={num("pctSub")}/></div>
-              <div className="fl"><label className="flabel">Pedido extra: kg (0 = sugerido)</label><input type="number" className="finput" value={caja.extraKg} onChange={num("extraKg")}/></div>
+              <div className="fl"><label className="flabel">Precio promedio SUBATIR ($/kg)</label><input type="number" inputMode="decimal" step="0.5" className="finput" value={caja.precioKg} onChange={num("precioKg")}/></div>
+              <div className="fl"><label className="flabel">Tope por pedido (kg)</label><input type="number" inputMode="decimal" className="finput" value={caja.topeKg} onChange={num("topeKg")}/></div>
+              <div className="fl"><label className="flabel">SUBATIR como % de las ventas</label><input type="number" inputMode="decimal" step="0.1" className="finput" value={caja.pctSub} onChange={num("pctSub")}/></div>
+              <div className="fl"><label className="flabel">Pedido extra: kg (0 = sugerido)</label><input type="number" inputMode="decimal" className="finput" value={caja.extraKg} onChange={num("extraKg")}/></div>
               <div className="fl"><label className="flabel">Pedido extra: lunes (vacío = sugerido)</label><input type="date" className="finput" value={caja.extraFecha||""} onChange={e=>setCaja({extraFecha:e.target.value})}/></div>
             </div>
-            <div className="tsm" style={{marginTop:8}}>Ventas de cada día = venta proyectada del mes (escenario elegido en Proyección) ÷ días hábiles. Lo necesario es el % de SUBATIR sobre esas ventas, a costo. Si una semana necesita menos que el tope, pedí solo lo necesario para no subir el stock. El precio por kg sale del pedido del 12/10 (2.650 kg ≈ $157.000); actualizalo cuando cambie. En noviembre a febrero no se cuenta la parte de las ventas que es mercadería de temporada (Intex, Enjoy) que ya está en el local. Faltante en amarillo: es poco, alcanza con pedir un poco más del tope (como los 2.650 kg del 12/10). En rojo: hace falta un segundo pedido esa semana o ampliar el tope.</div></div>
+            <details className="nota"><summary>¿Cómo se calcula?</summary><div className="tsm" style={{marginTop:8}}>Ventas de cada día = venta proyectada del mes (escenario elegido en Proyección) ÷ días hábiles. Lo necesario es el % de SUBATIR sobre esas ventas, a costo. Si una semana necesita menos que el tope, pedí solo lo necesario para no subir el stock. El precio por kg sale del pedido del 12/10 (2.650 kg ≈ $157.000); actualizalo cuando cambie. En noviembre a febrero no se cuenta la parte de las ventas que es mercadería de temporada (Intex, Enjoy) que ya está en el local. Faltante en amarillo: es poco, alcanza con pedir un poco más del tope (como los 2.650 kg del 12/10). En rojo: hace falta un segundo pedido esa semana o ampliar el tope.</div></details></div>
             </>;})()}
             <div className="sh"><span className="st">Stock valorizado</span><span className="ss">A costo · cobertura y crecimiento</span></div>
             {(()=>{
@@ -2541,9 +2573,9 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <div className="card">
                 <div className="fg">
                   <div className="fl"><label className="flabel">Fecha de la valuación</label><input type="date" className="finput" value={stF.fecha} onChange={e=>setStF(p=>({...p,fecha:e.target.value}))}/></div>
-                  <div className="fl"><label className="flabel">Valor del stock a costo ($)</label><input type="number" className="finput" placeholder="ej: 3890000" value={stF.valor} onChange={e=>setStF(p=>({...p,valor:e.target.value}))}/></div>
+                  <div className="fl"><label className="flabel">Valor del stock a costo ($)</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 3890000" value={stF.valor} onChange={e=>setStF(p=>({...p,valor:e.target.value}))}/></div>
                   <div className="fl"><label className="flabel">Observación</label><input type="text" className="finput" placeholder="opcional" value={stF.obs} onChange={e=>setStF(p=>({...p,obs:e.target.value}))}/></div>
-                  <div className="fl"><label className="flabel">Meta de cobertura (meses)</label><input type="number" step="0.1" className="finput" value={metaCob} onChange={e=>{const v=Number(e.target.value);setMetaCob(v);try{localStorage.setItem("prolimpio_meta_cob",String(v));}catch(x){}}}/></div>
+                  <div className="fl"><label className="flabel">Meta de cobertura (meses)</label><input type="number" inputMode="decimal" step="0.1" className="finput" value={metaCob} onChange={e=>{const v=Number(e.target.value);setMetaCob(v);try{localStorage.setItem("prolimpio_meta_cob",String(v));}catch(x){}}}/></div>
                 </div>
                 <button className="btn btn-p" style={{marginTop:12}} onClick={saveStock}>💾 Guardar valuación</button>
                 <div className="tw" style={{marginTop:12}}><table><thead><tr><th>Fecha</th><th>Valor</th><th>Cobertura</th><th>Obs.</th><th></th></tr></thead>
@@ -2578,11 +2610,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 "2025":COMPRAS_SUBATIR["2025"][i],
                 "2026":COMPRAS_SUBATIR["2026"][i],
               }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-                <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-                <YAxis stroke="#7A2E0A" fontSize={12} tickFormatter={v=>`${Math.round(v/1000)}k`}/>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                <XAxis dataKey="mes" {...AXX}/>
+                <YAxis {...AXY} tickFormatter={ejeM}/>
                 <Tooltip content={<TT/>}/>
-                <Legend wrapperStyle={{fontSize:"0.9rem",color:"#7A2E0A"}}/>
+                <Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
                 <Line type="monotone" dataKey="2023" stroke="#4a2000" dot={false} strokeWidth={2}/>
                 <Line type="monotone" dataKey="2024" stroke="#7a3800" dot={false} strokeWidth={2}/>
                 <Line type="monotone" dataKey="2025" stroke="#d4956a" dot={false} strokeWidth={2}/>
@@ -2592,7 +2624,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           </div></div></div>
           {/* Tabla comparativa proveedores por año */}
           <div className="sh"><span className="st">Compras por proveedor — resumen anual</span></div>
-          <div className="card tw"><table><thead>
+          <div className="card tw"><table className="tfix"><thead>
             <tr><th>Proveedor</th><th>Plazo</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026 ({(()=>{const a=COMPRAS_SUBATIR["2026"];let u=-1;a.forEach((v,i)=>{if(v!=null)u=i;});return u>=0?`Ene–${MES3[u]}`:"";})()})</th></tr>
           </thead><tbody>
             {[
@@ -2622,21 +2654,22 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 {escProy.map(e=><button key={e.k} onClick={()=>setCaja({escSel:e.k})} style={{border:`2px solid ${e.color}`,background:escSel===e.k?e.color:"transparent",color:escSel===e.k?"#fff":e.color,borderRadius:20,padding:"6px 12px",fontWeight:600,fontSize:"0.85rem",cursor:"pointer"}}>
                   {e.n} {(e.crec>=0?"+":"")+fmt(e.crec,1)}% · {fmtM(e.p[e.p.length-1].saldo)}</button>)}
               </div>
-              {(()=>{ const vals=chartEsc.flatMap(r=>escProy.map(e=>r[e.k])).concat([caja.alerta,caja.limite,0]); const lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*0.08||100000;
-                const yMin=Math.floor((lo-pad)/100000)*100000, yMax=Math.ceil((hi+pad)/100000)*100000;
+              {(()=>{ const vals=chartEsc.flatMap(r=>escProy.map(e=>r[e.k])).concat([caja.alerta,caja.limite,0]); const lo=Math.min(...vals), hi=Math.max(...vals);
+                const paso=[100000,200000,250000,500000,1000000,2000000].find(x=>(hi-lo)/x<=6)||5000000;
+                const yMin=Math.floor(lo/paso)*paso, yMax=Math.ceil(hi/paso)*paso; const ticks=[]; for(let v=yMin;v<=yMax+1;v+=paso) ticks.push(v);
                 return <div className="ch" style={{height:300}}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartEsc} margin={{top:8,right:8,left:-6,bottom:0}}>
                   <ReferenceArea y1={yMin} y2={caja.limite} fill="#FEE2E2" fillOpacity={0.7} ifOverflow="hidden"/>
                   <ReferenceArea y1={caja.limite} y2={caja.alerta} fill="#FEF3C7" fillOpacity={0.7} ifOverflow="hidden"/>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2" vertical={false}/>
-                  <XAxis dataKey="mes" stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} minTickGap={6} interval="preserveStartEnd"/>
-                  <YAxis stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} width={48} domain={[yMin,yMax]} tickFormatter={ejeM}/>
-                  <Tooltip content={<TT/>}/>
-                  <ReferenceLine y={0} stroke="#7A2E0A" strokeWidth={1}/>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                  <XAxis dataKey="mes" stroke="var(--text2)" tick={{fontSize:11}} tickLine={false} minTickGap={6} interval="preserveStartEnd"/>
+                  <YAxis stroke="var(--text2)" tick={{fontSize:11,fill:"var(--text2)"}} tickLine={false} width={48} domain={[yMin,yMax]} ticks={ticks} tickFormatter={ejeM}/>
+                  <Tooltip content={<TTesc sel={escSel}/>} position={{y:0}} wrapperStyle={{pointerEvents:"none",zIndex:5}} cursor={{stroke:"var(--text2)",strokeDasharray:"3 3"}}/>
+                  <ReferenceLine y={0} stroke="var(--text2)" strokeWidth={1}/>
                   <ReferenceLine y={caja.alerta} stroke="#B45309" strokeDasharray="4 4" label={{value:`Alerta ${ejeM(caja.alerta)}`,fill:"#92400E",fontSize:11,position:"insideBottomLeft"}}/>
                   <ReferenceLine y={caja.limite} stroke="#B91C1C" strokeDasharray="4 4" label={{value:`Límite sobregiro ${ejeM(caja.limite)}`,fill:"#B91C1C",fontSize:11,position:"insideBottomLeft"}}/>
-                  {[...escProy].sort((a,b)=>(a.k===escSel)-(b.k===escSel)).map(e=><Line key={e.k} type="monotone" dataKey={e.k} name={`${e.n} (${fmt(e.crec,1)}%)`} stroke={e.color} strokeOpacity={escSel===e.k?1:0.35} strokeWidth={escSel===e.k?3:1.5} strokeDasharray={e.k==="tend"?"5 3":undefined} dot={escSel===e.k?{r:3,strokeWidth:0,fill:e.color}:false} activeDot={{r:5}} isAnimationActive={false}/>)}
+                  {[...escProy].sort((a,b)=>(a.k===escSel)-(b.k===escSel)).map(e=><Line key={e.k} type="monotone" dataKey={e.k} name={`${e.n} (${fmt(e.crec,1)}%)`} stroke={e.color} strokeOpacity={escSel===e.k?1:0.5} strokeWidth={escSel===e.k?3:1.5} strokeDasharray={e.k==="tend"?"5 3":undefined} dot={escSel===e.k?{r:3,strokeWidth:0,fill:e.color}:false} activeDot={{r:5}} isAnimationActive={false}/>)}
                 </LineChart>
               </ResponsiveContainer>
             </div>;})()}
@@ -2646,16 +2679,16 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div className="card"><div className="ctitle">Lo que entra y lo que sale cada mes · escenario {(ESCENARIOS.find(e=>e.k===escSel)||{}).n}</div>
               <div className="ch" style={{height:230}}><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={proy.map(p=>({mes:p.mes,"Ventas":p.ventas,"Costos, deudas y retiro":p.costos+p.deuda+p.retiro}))} margin={{top:8,right:8,left:-6,bottom:0}} barGap={1} barCategoryGap="18%">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2" vertical={false}/>
-                  <XAxis dataKey="mes" stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} minTickGap={6} interval="preserveStartEnd"/>
-                  <YAxis stroke="#7A2E0A" tick={{fontSize:11}} tickLine={false} width={48} tickFormatter={ejeM}/>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                  <XAxis dataKey="mes" stroke="var(--text2)" tick={{fontSize:11}} tickLine={false} minTickGap={6} interval="preserveStartEnd"/>
+                  <YAxis stroke="var(--text2)" tick={{fontSize:11}} tickLine={false} width={48} tickFormatter={ejeM}/>
                   <Tooltip content={<TT/>}/>
                   <Legend wrapperStyle={{fontSize:12}}/>
                   <Bar dataKey="Ventas" fill="#15803D" radius={[3,3,0,0]} isAnimationActive={false}/>
                   <Bar dataKey="Costos, deudas y retiro" fill="#E84400" radius={[3,3,0,0]} isAnimationActive={false}/>
                 </BarChart></ResponsiveContainer></div>
               <div className="tsm" style={{marginTop:4}}>Diciembre sube por la zafra; en enero se paga la mitad de la mercadería de diciembre.</div></div>
-            <div className="card tw"><table className="tcomp thist"><thead><tr><th>Mes</th><th>Ventas</th><th>Costos</th><th>Deudas</th><th>Retiro</th><th>Saldo</th></tr></thead>
+            <div className="card tw"><table className="tcomp thist tfix"><thead><tr><th>Mes</th><th>Ventas</th><th>Costos</th><th>Deudas</th><th>Retiro</th><th>Saldo</th></tr></thead>
               <tbody>{proy.map((p,i)=><tr key={i}>
                 <td style={{fontWeight:600,whiteSpace:"nowrap"}}>{p.mes}</td><td>{cM(p.ventas)}</td><td>{cM(p.costos)}<div className="tsm">fijos {cM(p.fijos)}</div></td><td>{cM(p.deuda)}</td><td>{cM(p.retiro)}</td>
                 <td><span className={`tag ${p.saldo>=0?"tg":p.saldo>=caja.alerta?"ty":"tr"}`}>{cM(p.saldo)}</span></td>
@@ -2671,17 +2704,17 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             </div>
             <div className="sh"><span className="st">Saldo día por día · {MESES[mIdx]}</span><span className="ss">Vencimientos de la planilla; cada venta entra según cómo se cobra</span></div>
             <div className="tw"><table><thead><tr><th>Día</th><th style={{textAlign:"right"}}>Entra</th><th>Sale</th><th style={{textAlign:"right"}}>Saldo</th></tr></thead>
-              <tbody>{peorMes.fila.map(f=><tr key={f.k} style={{background:f.k===peorMes.dia?"#FEE2E2":undefined,fontWeight:f.k===peorMes.dia?700:400}}><td>{String(f.k).padStart(2,"0")}/{String(mIdx+1).padStart(2,"0")}</td><td style={{textAlign:"right"}}>{f.entra?<>{fmtM(f.entra)}<div style={{fontSize:".72rem",color:"#7A2E0A"}}>{Object.entries(f.det).map(([t,m])=>`${t} ${fmtM(m)}`).join(" · ")}</div></>:"—"}</td><td>{f.pg.length?f.pg.map(p=>`${p.prov.split(" (")[0]} ${fmtM(p.monto)}`).join(" · "):"—"}</td><td style={{textAlign:"right",color:f.saldo<caja.limite?"#B91C1C":f.saldo<caja.alerta?"#B45309":""}}>{fmtM(f.saldo)}</td></tr>)}</tbody></table></div>
-            <div className="csub" style={{padding:"4px 16px"}}>Cómo se cobra lo vendido (cierres desde el 12/10): tarjetas 47% al día hábil siguiente (lo del viernes y sábado, el lunes), efectivo 38% por buzonera (se deposita ~83%, el resto se va en gastos de caja), crédito 11% unos 17 días después, transferencias 4% el mismo día. Los fijos con fecha (sueldos, alquiler, BPS, IVA) van en su día; se reparten los otros gastos sin marcar {fmtM(peorMes.fijRep)} y el retiro que queda {fmtM(peorMes.ret)}; el último día se suman los intereses del sobregiro.{peorMes.fuera>1000?` Lo que entra después de fin de mes (≈ ${fmtM(peorMes.fuera)}, sobre todo crédito) queda para ${MESES[(mIdx+1)%12].toLowerCase()}.`:""} El gráfico de saldo proyectado arranca de este mismo fin de mes ({fmtM(peorMes.fin)}); para que dé bien, marcá en 💳 Pagos lo que ya pagaste.</div>
+              <tbody>{peorMes.fila.map(f=><tr key={f.k} style={{background:f.k===peorMes.dia?"#FEE2E2":undefined,fontWeight:f.k===peorMes.dia?700:400}}><td>{String(f.k).padStart(2,"0")}/{String(mIdx+1).padStart(2,"0")}</td><td style={{textAlign:"right"}}>{f.entra?<>{fmtM(f.entra)}<div style={{fontSize:".72rem",color:"var(--text2)"}}>{Object.entries(f.det).map(([t,m])=>`${t} ${fmtM(m)}`).join(" · ")}</div></>:"—"}</td><td>{f.pg.length?f.pg.map(p=>`${p.prov.split(" (")[0]} ${fmtM(p.monto)}`).join(" · "):"—"}</td><td style={{textAlign:"right",color:f.saldo<caja.limite?"#B91C1C":f.saldo<caja.alerta?"#B45309":""}}>{fmtM(f.saldo)}</td></tr>)}</tbody></table></div>
+            <details className="nota"><summary>¿Cómo se calcula?</summary><div className="csub" style={{padding:"4px 16px"}}>Cómo se cobra lo vendido (cierres desde el 12/10): tarjetas 47% al día hábil siguiente (lo del viernes y sábado, el lunes), efectivo 38% por buzonera (se deposita ~83%, el resto se va en gastos de caja), crédito 11% unos 17 días después, transferencias 4% el mismo día. Los fijos con fecha (sueldos, alquiler, BPS, IVA) van en su día; se reparten los otros gastos sin marcar {fmtM(peorMes.fijRep)} y el retiro que queda {fmtM(peorMes.ret)}; el último día se suman los intereses del sobregiro.{peorMes.fuera>1000?` Lo que entra después de fin de mes (≈ ${fmtM(peorMes.fuera)}, sobre todo crédito) queda para ${MESES[(mIdx+1)%12].toLowerCase()}.`:""} El gráfico de saldo proyectado arranca de este mismo fin de mes ({fmtM(peorMes.fin)}); para que dé bien, marcá en 💳 Pagos lo que ya pagaste.</div></details>
 
             {enLimite?<div className="banner" style={{borderColor:"#B91C1C",color:"#B91C1C"}}>🔴 Con este plan, en {enLimite.mes} el saldo proyectado ({fmtM(enLimite.saldo)}) pasa el límite del sobregiro ({fmtM(caja.limite)}). Conviene bajar el retiro o renovar el plazo fijo.</div>
              :enAlerta?<div className="banner" style={{borderColor:"#B45309",color:"#92400E"}}>⚠️ En {enAlerta.mes} el saldo proyectado ({fmtM(enAlerta.saldo)}) baja de tu límite de alerta ({fmtM(caja.alerta)}). Ese mes conviene reducir la parte variable del retiro.</div>
              :<div className="banner">✓ Con este plan el saldo no baja de tu límite de alerta en los próximos 15 meses.</div>}
 
-            <div className="card">
+            <div className="card" id="ir-retiro">
               <div className="fg">
                 <div className="fl"><label className="flabel">Fecha</label><input type="date" className="finput" value={rF.fecha} onChange={e=>setRF(p=>({...p,fecha:e.target.value}))}/></div>
-                <div className="fl"><label className="flabel">Monto ($)</label><input type="number" className="finput" placeholder="ej: 100000" value={rF.monto} onChange={e=>setRF(p=>({...p,monto:e.target.value}))}/></div>
+                <div className="fl"><label className="flabel">Monto ($)</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 100000" value={rF.monto} onChange={e=>setRF(p=>({...p,monto:e.target.value}))}/></div>
                 <div className="fl"><label className="flabel">Tipo</label><select className="finput" value={rF.tipo} onChange={e=>setRF(p=>({...p,tipo:e.target.value}))}><option>Fijo</option><option>Variable</option><option>Adelanto</option></select></div>
                 <div className="fl"><label className="flabel">¿De dónde salió?</label><select className="finput" value={rF.cuenta} onChange={e=>setRF(p=>({...p,cuenta:e.target.value}))}>{CUENTAS.map(c=><option key={c}>{c}</option>)}</select></div>
                 <div className="fl"><label className="flabel">Observación</label><input type="text" className="finput" placeholder="opcional" value={rF.obs} onChange={e=>setRF(p=>({...p,obs:e.target.value}))}/></div>
@@ -2697,23 +2730,23 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <div className="sh"><span className="st">Datos de partida</span><span className="ss">Actualizalos cuando cambien</span></div>
             <div className="card"><div className="fg">
 
-              <div className="fl"><label className="flabel">Cobros pendientes (nov.)</label><input type="number" className="finput" value={caja.cobros} onChange={num("cobros")}/></div>
-              <div className="fl"><label className="flabel">Plazo fijo (marzo 2027)</label><input type="number" className="finput" value={caja.plazoFijo} onChange={num("plazoFijo")}/></div>
+              <div className="fl"><label className="flabel">Cobros pendientes (nov.)</label><input type="number" inputMode="decimal" className="finput" value={caja.cobros} onChange={num("cobros")}/></div>
+              <div className="fl"><label className="flabel">Plazo fijo (marzo 2027)</label><input type="number" inputMode="decimal" className="finput" value={caja.plazoFijo} onChange={num("plazoFijo")}/></div>
               <div className="fl"><label className="flabel">¿Pagar plazo fijo en marzo?</label><select className="finput" value={caja.pagaPF?"si":"no"} onChange={e=>setCaja({pagaPF:e.target.value==="si"})}><option value="si">Sí, pagarlo</option><option value="no">No, renovarlo</option></select></div>
-              <div className="fl"><label className="flabel">Retiro fijo hasta enero</label><input type="number" className="finput" value={caja.retiroFijo} onChange={num("retiroFijo")}/></div>
-              <div className="fl"><label className="flabel">Retiro fijo desde febrero</label><input type="number" className="finput" value={caja.retiroFijo2} onChange={num("retiroFijo2")}/></div>
-              <div className="fl"><label className="flabel">+ % de ventas desde febrero</label><input type="number" className="finput" value={caja.retiroPct} onChange={num("retiroPct")}/></div>
-              <div className="fl"><label className="flabel">Gastos fijos por mes ($, sueldos+BPS, alquiler, luz, publicidad, otros)</label><input type="number" className="finput" value={caja.fijosMes} onChange={num("fijosMes")}/></div>
-              <div className="fl"><label className="flabel">Aumento de gastos fijos desde enero (% inflación)</label><input type="number" step="0.5" className="finput" value={caja.infFijos} onChange={num("infFijos")}/></div>
-              <div className="fl"><label className="flabel">Costo variable: mercadería + IVA (% ventas)</label><input type="number" step="0.5" className="finput" value={caja.varPct} onChange={num("varPct")}/></div>
-              <div className="fl"><label className="flabel">Comisión bancos (% ventas, si no hay medición)</label><input type="number" step="0.1" className="finput" value={caja.comisionPct} onChange={num("comisionPct")}/></div>
-              <div className="fl"><label className="flabel">Crecimiento escenario Bajo (%)</label><input type="number" step="0.5" className="finput" value={caja.crecBajo} onChange={num("crecBajo")}/></div>
-              <div className="fl"><label className="flabel">Crecimiento escenario Medio (%)</label><input type="number" step="0.5" className="finput" value={caja.crecMedio} onChange={num("crecMedio")}/></div>
-              <div className="fl"><label className="flabel">Crecimiento escenario Alto (%)</label><input type="number" step="0.5" className="finput" value={caja.crecAlto} onChange={num("crecAlto")}/></div>
-              <div className="fl"><label className="flabel">Límite de alerta ($)</label><input type="number" className="finput" value={caja.alerta} onChange={num("alerta")}/></div>
-              <div className="fl"><label className="flabel">Límite sobregiro ($)</label><input type="number" className="finput" value={caja.limite} onChange={num("limite")}/></div>
+              <div className="fl"><label className="flabel">Retiro fijo hasta enero</label><input type="number" inputMode="decimal" className="finput" value={caja.retiroFijo} onChange={num("retiroFijo")}/></div>
+              <div className="fl"><label className="flabel">Retiro fijo desde febrero</label><input type="number" inputMode="decimal" className="finput" value={caja.retiroFijo2} onChange={num("retiroFijo2")}/></div>
+              <div className="fl"><label className="flabel">+ % de ventas desde febrero</label><input type="number" inputMode="decimal" className="finput" value={caja.retiroPct} onChange={num("retiroPct")}/></div>
+              <div className="fl"><label className="flabel">Gastos fijos por mes ($, sueldos+BPS, alquiler, luz, publicidad, otros)</label><input type="number" inputMode="decimal" className="finput" value={caja.fijosMes} onChange={num("fijosMes")}/></div>
+              <div className="fl"><label className="flabel">Aumento de gastos fijos desde enero (% inflación)</label><input type="number" inputMode="decimal" step="0.5" className="finput" value={caja.infFijos} onChange={num("infFijos")}/></div>
+              <div className="fl"><label className="flabel">Costo variable: mercadería + IVA (% ventas)</label><input type="number" inputMode="decimal" step="0.5" className="finput" value={caja.varPct} onChange={num("varPct")}/></div>
+              <div className="fl"><label className="flabel">Comisión bancos (% ventas, si no hay medición)</label><input type="number" inputMode="decimal" step="0.1" className="finput" value={caja.comisionPct} onChange={num("comisionPct")}/></div>
+              <div className="fl"><label className="flabel">Crecimiento escenario Bajo (%)</label><input type="number" inputMode="decimal" step="0.5" className="finput" value={caja.crecBajo} onChange={num("crecBajo")}/></div>
+              <div className="fl"><label className="flabel">Crecimiento escenario Medio (%)</label><input type="number" inputMode="decimal" step="0.5" className="finput" value={caja.crecMedio} onChange={num("crecMedio")}/></div>
+              <div className="fl"><label className="flabel">Crecimiento escenario Alto (%)</label><input type="number" inputMode="decimal" step="0.5" className="finput" value={caja.crecAlto} onChange={num("crecAlto")}/></div>
+              <div className="fl"><label className="flabel">Límite de alerta ($)</label><input type="number" inputMode="decimal" className="finput" value={caja.alerta} onChange={num("alerta")}/></div>
+              <div className="fl"><label className="flabel">Límite sobregiro ($)</label><input type="number" inputMode="decimal" className="finput" value={caja.limite} onChange={num("limite")}/></div>
             </div>
-            <div className="tsm" style={{marginTop:10}}>El saldo de partida es el neto de las tres cuentas guardado arriba. Incluye cuota Candela (~$19.600 hasta jun-28) y Santander ($53.347 hasta dic-26). Ventas de cada mes = el mismo mes del año anterior más el crecimiento del escenario. Costos = gastos fijos (suben con la inflación desde enero) + mercadería e IVA como % de las ventas, pagados mitad en el mes y mitad el mes siguiente; para octubre a diciembre 2026 se usan los gastos ya programados en la planilla cuando son mayores que el estimado. Últimos 12 meses reales: fijos ~$366.000/mes y variable 67,7% (2025: 65,3%; 2026 con el stock de más: 71,6%). A los costos se suma la comisión de los bancos por tarjetas: la real medida en Caja si hay meses cerrados con datos, si no el % configurado. Estos datos se guardan en este dispositivo.</div>
+            <details className="nota"><summary>¿Cómo se calcula?</summary><div className="tsm" style={{marginTop:10}}>El saldo de partida es el neto de las tres cuentas guardado arriba. Incluye cuota Candela (~$19.600 hasta jun-28) y Santander ($53.347 hasta dic-26). Ventas de cada mes = el mismo mes del año anterior más el crecimiento del escenario. Costos = gastos fijos (suben con la inflación desde enero) + mercadería e IVA como % de las ventas, pagados mitad en el mes y mitad el mes siguiente; para octubre a diciembre 2026 se usan los gastos ya programados en la planilla cuando son mayores que el estimado. Últimos 12 meses reales: fijos ~$366.000/mes y variable 67,7% (2025: 65,3%; 2026 con el stock de más: 71,6%). A los costos se suma la comisión de los bancos por tarjetas: la real medida en Caja si hay meses cerrados con datos, si no el % configurado. Estos datos se guardan en este dispositivo.</div></details>
             <button className="btn" style={{marginTop:10,background:"var(--bg3)"}} onClick={()=>setCaja(CAJA_DEFAULT)}>Restablecer valores</button>
             </div>
         </div>}
@@ -2721,11 +2754,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
         {tab==="carga"&&<div className="gap">
           <div className="abar"/>
           {!token&&<div className="banner">🔗 <span>Para guardar datos en Google Sheets, <strong style={{color:"#C2410C",cursor:"pointer"}} onClick={handleLogin}>conectate primero</strong> tocando el botón arriba.</span></div>}
-          <div className="sh"><span className="st">Registrar venta diaria</span></div>
+          <div className="sh" id="ir-venta"><span className="st">Registrar venta diaria</span></div>
           <div className="card">
             <div className="fg">
               <div className="fl"><label className="flabel">Fecha</label><input type="date" className="finput" value={vF.fecha} onChange={e=>setVF(p=>({...p,fecha:e.target.value}))}/></div>
-              <div className="fl"><label className="flabel">Monto del día ($)</label><input type="number" className="finput" placeholder="ej: 85000" value={vF.monto} onChange={e=>setVF(p=>({...p,monto:e.target.value}))}/></div>
+              <div className="fl"><label className="flabel">Monto del día ($)</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 85000" value={vF.monto} onChange={e=>setVF(p=>({...p,monto:e.target.value}))}/></div>
               <div className="fl" style={{gridColumn:"1/-1"}}><label className="flabel">Observación (opcional)</label><input type="text" className="finput" placeholder="ej: lluvia, feriado, Olkany..." value={vF.obs} onChange={e=>setVF(p=>({...p,obs:e.target.value}))}/></div>
             </div>
             <div className="factions"><button className="btn btn-p" onClick={saveVenta}>✓ Guardar en Sheets</button><span className="tsm">{token?"Se guarda directo en tu Google Sheet":"Conectate a Sheets primero"}</span></div>
@@ -2736,9 +2769,9 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               {MESES.map((m,i)=><option key={i} value={i}>{m}</option>)}</select></div>
             <div className="fl"><label className="flabel">Año</label><select className="fsel" value={tkF.anio} onChange={e=>setTkF(p=>({...p,anio:Number(e.target.value)}))}>
               {[2024,2025,2026].map(y=><option key={y}>{y}</option>)}</select></div>
-            <div className="fl"><label className="flabel">Cantidad emitidos</label><input type="number" className="finput" placeholder="ej: 1750" value={tkF.cantidad} onChange={e=>setTkF(p=>({...p,cantidad:e.target.value}))}/></div>
-            <div className="fl"><label className="flabel">Valor promedio ($)</label><input type="number" className="finput" placeholder="ej: 680" value={tkF.promedio} onChange={e=>setTkF(p=>({...p,promedio:e.target.value}))}/></div>
-            <div className="fl"><label className="flabel">Días trabajados</label><input type="number" className="finput" placeholder="ej: 26" value={tkF.dias} onChange={e=>setTkF(p=>({...p,dias:e.target.value}))}/></div>
+            <div className="fl"><label className="flabel">Cantidad emitidos</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 1750" value={tkF.cantidad} onChange={e=>setTkF(p=>({...p,cantidad:e.target.value}))}/></div>
+            <div className="fl"><label className="flabel">Valor promedio ($)</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 680" value={tkF.promedio} onChange={e=>setTkF(p=>({...p,promedio:e.target.value}))}/></div>
+            <div className="fl"><label className="flabel">Días trabajados</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 26" value={tkF.dias} onChange={e=>setTkF(p=>({...p,dias:e.target.value}))}/></div>
           </div><div className="factions"><button className="btn btn-p" onClick={saveTicket}>✓ Guardar en Sheets</button></div></div>
           <div className="sh"><span className="st">Registrar compra / deuda</span></div>
           <div className="card">
@@ -2751,7 +2784,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                   {PROVEEDORES.map(p=><option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
-              <div className="fl"><label className="flabel">Monto ($)</label><input type="number" className="finput" placeholder="ej: 150000" value={cF.monto} onChange={e=>setCF(p=>({...p,monto:e.target.value}))}/></div>
+              <div className="fl"><label className="flabel">Monto ($)</label><input type="number" inputMode="decimal" className="finput" placeholder="ej: 150000" value={cF.monto} onChange={e=>setCF(p=>({...p,monto:e.target.value}))}/></div>
               <div className="fl" style={{gridColumn:"1/-1"}}><label className="flabel">Observación</label><input type="text" className="finput" placeholder="ej: vence 15/06, USD 350..." value={cF.obs} onChange={e=>setCF(p=>({...p,obs:e.target.value}))}/></div>
             </div>
             <div className="factions"><button className="btn btn-p" onClick={saveCompra}>✓ Guardar en Sheets</button></div>
@@ -2926,11 +2959,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <div style={{width:"100%",height:320}}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={barras}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false}/>
-                      <XAxis dataKey="mes"/>
-                      <YAxis tickFormatter={v=>fmtM(v)} width={80}/>
-                      <Tooltip formatter={v=>fmtM(v)}/>
-                      <Legend/>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                      <XAxis dataKey="mes" {...AXX}/>
+                      <YAxis {...AXY} tickFormatter={ejeM}/>
+                      <Tooltip content={<TT/>}/>
+                      <Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
                       {CATS_GASTO.map(c=><Bar key={c.k} dataKey={c.k} name={c.n} stackId="g" fill={c.c}/>)}
                     </BarChart>
                   </ResponsiveContainer>
@@ -2939,9 +2972,9 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <div style={{width:"100%",height:200}}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={barras}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false}/>
-                      <XAxis dataKey="mes"/>
-                      <YAxis tickFormatter={v=>v+"%"} width={60}/>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                      <XAxis dataKey="mes" {...AXX}/>
+                      <YAxis {...AXY} width={40} tickFormatter={v=>v+"%"}/>
                       <Tooltip formatter={v=>v==null?"sin ventas":fmt(v,1)+"%"}/>
                       <Line type="monotone" dataKey="pctV" name="Gastos / ventas" stroke="#e84400" strokeWidth={2} connectNulls={false} dot={{r:3}}/>
                     </LineChart>
@@ -2955,11 +2988,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <div style={{width:"100%",height:300}}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={porAnio} layout="vertical" margin={{left:20,right:20}}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false}/>
-                      <XAxis type="number" domain={[0,100]} tickFormatter={v=>Math.round(v)+"%"}/>
-                      <YAxis type="category" dataKey="anio" width={60}/>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" horizontal={false}/>
+                      <XAxis type="number" domain={[0,100]} {...AXX} tickFormatter={v=>Math.round(v)+"%"}/>
+                      <YAxis type="category" dataKey="anio" {...AXY} width={44}/>
                       <Tooltip formatter={v=>fmt(v,1)+"%"}/>
-                      <Legend/>
+                      <Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
                       {CATS_GASTO.map(c=><Bar key={c.k} dataKey={c.k} name={c.n} stackId="p" fill={c.c}/>)}
                     </BarChart>
                   </ResponsiveContainer>
@@ -3015,7 +3048,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <div className="card"><div className="ctitle">Gastos {y}</div><div className="cval">{fmtM(tG)}</div><div className="csub">Incluye comisión de bancos</div></div>
               <div className="card"><div className="ctitle">Resultado operativo {y}</div><div className="cval" style={{color:tOp>=0?"#14532D":"#B91C1C"}}>{fmtM(tOp)}</div><div className="csub">{tV?`${fmt(tOp/tV*100,1)}% de las ventas · sin pagos de préstamos`:""}</div></div>
             </div>
-            <div className="card tw"><table className="tcomp thist"><thead><tr><th>Mes</th><th>Ventas</th><th>Tickets</th><th>Gastos</th><th>Resultado</th><th>Banco</th></tr></thead>
+            <div className="card tw"><table className="tcomp thist tfix"><thead><tr><th>Mes</th><th>Ventas</th><th>Tickets</th><th>Gastos</th><th>Resultado</th><th>Banco</th></tr></thead>
               <tbody>{vis.map(r=><tr key={r.i}>
                 <td style={{fontWeight:600}}>{r.mes}</td>
                 <td style={{whiteSpace:"nowrap"}}>{r.v!=null?cM(r.v):"—"}<div className="tsm">{r.pd!=null?`${cM(r.pd)}/día${r.enCurso?" proy.":""}`:""}{r.crec!=null?` · ${r.crec>=0?"+":""}${fmt(r.crec,1)}%`:""}</div></td>
@@ -3034,7 +3067,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             const D=ys.map(y=>{const k=y.slice(2);const n=TG_REAL[y].filter(x=>x!=null).length;const v=VM.slice(0,n).reduce((s,r)=>s+(r[y]||0),0);const vP=+y>2022?VM.slice(0,n).reduce((s,r)=>s+(r[String(+y-1)]||0),0):null;
               const g=TG_REAL[y].slice(0,n).reduce((s,x,j)=>s+(gastoTotal(y,j)||0),0);const d=DEUDA_PAGOS[y].slice(0,n).reduce((s,x)=>s+(x||0),0);const tk=TK.slice(0,n).reduce((s,r)=>s+(r["c"+k]||0),0);
               return {y,n,v,crec:vP?(v/vP-1)*100:null,tk,g,op:v-g+d,opPct:v?(v-g+d)/v*100:0};});
-            return <div className="card tw"><table className="tcomp thist"><thead><tr><th>Año</th><th>Ventas</th><th>Tickets</th><th>Gastos</th><th>Resultado</th></tr></thead>
+            return <div className="card tw"><table className="tcomp thist tfix"><thead><tr><th>Año</th><th>Ventas</th><th>Tickets</th><th>Gastos</th><th>Resultado</th></tr></thead>
               <tbody>{D.map(r=><tr key={r.y} onClick={()=>setHistAnio(r.y)} style={{cursor:"pointer",background:r.y===histAnio?"#FFF1E6":""}}>
                 <td style={{fontWeight:600}}>{r.y}{r.n<12?<div className="tsm">{r.n} meses</div>:null}</td>
                 <td style={{whiteSpace:"nowrap"}}>{cM(r.v)}<div className="tsm">{r.crec!=null?`${r.crec>=0?"+":""}${fmt(r.crec,1)}%`:""}</div></td>
@@ -3054,13 +3087,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 Ventas:VM.find(r=>r.mes===m)?.[histAnio]||null,
                 Gastos:gastosMes(histAnio,i)||null,
               }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-                <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-                <YAxis stroke="#7A2E0A" fontSize={12} tickFormatter={v=>`${Math.round(v/1000)}k`}/>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                <XAxis dataKey="mes" {...AXX}/>
+                <YAxis {...AXY} tickFormatter={ejeM}/>
                 <Tooltip content={<TT/>}/>
-                <Legend wrapperStyle={{fontSize:"0.9rem",color:"#7A2E0A"}}/>
-                <Bar dataKey="Ventas" fill="#e84400" radius={[3,3,0,0]}/>
-                <Bar dataKey="Gastos" fill="#7a3800" radius={[3,3,0,0]}/>
+                <Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
+                <Bar dataKey="Ventas" fill="#15803D" radius={[3,3,0,0]}/>
+                <Bar dataKey="Gastos" fill="#E84400" radius={[3,3,0,0]}/>
               </BarChart>
             </ResponsiveContainer>
           </div></div></div>;
@@ -3084,11 +3117,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 Otros:GASTOS.otros[histAnio]?.[i]||null,
                 Bancos:comisionBanco(histAnio,i),
               }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F6DCC2"/>
-                <XAxis dataKey="mes" stroke="#7A2E0A" fontSize={12}/>
-                <YAxis stroke="#7A2E0A" fontSize={12} tickFormatter={v=>`${Math.round(v/1000)}k`}/>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false}/>
+                <XAxis dataKey="mes" {...AXX}/>
+                <YAxis {...AXY} tickFormatter={ejeM}/>
                 <Tooltip content={<TT/>}/>
-                <Legend wrapperStyle={{fontSize:"0.9rem",color:"#7A2E0A"}}/>
+                <Legend wrapperStyle={{fontSize:12,color:"var(--text2)"}}/>
                 <Bar dataKey="SUBATIR" stackId="a" fill="#e84400" radius={[0,0,0,0]}/>
                 <Bar dataKey="Estuario" stackId="a" fill="#d4956a" radius={[0,0,0,0]}/>
                 <Bar dataKey="Empleados" stackId="a" fill="#7a3800" radius={[0,0,0,0]}/>
@@ -3151,7 +3184,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           <div className="sh"><span className="st">Ventas históricas</span><span className="ss">Todos los años</span>
             {token&&<button className="btn btn-p" style={{fontSize:"0.8rem",padding:"7px 14px"}} onClick={cargarHistorico}>📥 Cargar histórico a Sheets</button>}
           </div>
-          <div className="card tw"><table className="tcomp thist"><thead><tr><th>Mes</th><th>2022</th><th>2023</th><th>Δ</th><th>2024</th><th>Δ</th><th>2025</th><th>Δ</th><th>2026</th><th>Δ</th></tr></thead>
+          <div className="card tw"><table className="tcomp thist tfix"><thead><tr><th>Mes</th><th>2022</th><th>2023</th><th>Δ</th><th>2024</th><th>Δ</th><th>2025</th><th>Δ</th><th>2026</th><th>Δ</th></tr></thead>
           <tbody>{VM.map((r,i)=>{
             const tg=v=>v==null?"—":<span className={`tag ${v>=0?"tg":"tr"}`}>{v>=0?"+":""}{fmt(v,1)}%</span>;
             return<tr key={i}><td style={{fontWeight:600}}>{r.mes}</td>
@@ -3164,7 +3197,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           })}</tbody></table></div>
           <div className="sh"><span className="st">Crecimiento real anual</span></div>
           <div className="card tw">
-            <div className="tsm" style={{padding:"8px 12px 4px",color:"#7A2E0A"}}>Inflación según datos oficiales INE Uruguay</div>
+            <div className="tsm" style={{padding:"8px 12px 4px",color:"var(--text2)"}}>Inflación según datos oficiales INE Uruguay</div>
             <table><thead><tr><th>Período</th><th>Crec. nominal</th><th>Inflación real INE</th><th>Crec. real</th><th>Resultado</th></tr></thead>
           <tbody>{[
             {p:"2022 (apertura)",n:null,i:9.95,src:"INE 2022"},
@@ -3183,7 +3216,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             const real=r.n-r.i;
             return<tr key={i}><td style={{fontWeight:600}}>{r.p}</td>
               <td className="tac">+{fmt(r.n,1)}%</td>
-              <td className="tsm">{fmt(r.i,2)}% <span style={{color:"#8A4A2A",fontSize:"0.8rem"}}>({r.src})</span></td>
+              <td className="tsm">{fmt(r.i,2)}% <span style={{color:"var(--text3)",fontSize:"0.8rem"}}>({r.src})</span></td>
               <td><span className={`tag ${real>=0?"tg":"tr"}`}>{real>=0?"+":""}{fmt(real,1)}% real</span></td>
               <td>{real>=10?"🚀 Excelente":real>=3?"📈 Bueno":real>=0?"➡️ Estable":"⚠️ Caída"}</td>
             </tr>;
