@@ -359,7 +359,7 @@ const DEPOSITOS_CLAUDE = [
 ];
 // Tickets del mes en curso (planilla "Analisis tickets")
 // Mes en curso: diciembre 2026 todavía sin tickets en la planilla (se completa cuando Esteban pase cantidad y promedio)
-const TK_CURSO = { mes:11, anio:2026, hasta:"15/12", cantidad:1246, promedio:758.53, dias:15 }; // planilla 16/12: diciembre 1 al 15 (1.246 tickets, promedio 758,53)
+const TK_CURSO = { mes:11, anio:2026, hasta:"15/12", cantidad:1246, promedio:758.53, dias:13 }; // planilla 16/12: diciembre 1 al 15 (1.246 tickets, promedio 758,53); 13 días hábiles (domingos 6 y 13 cerrados)
 const TK=[
   {mes:"Ene",c23:1858,p23:632,c24:1754,p24:651.1,c25:2333,p25:727,c26:2695,p26:699},
   {mes:"Feb",c23:1448,p23:583,c24:1533,p24:645.6,c25:1974,p25:676,c26:1985,p26:689},
