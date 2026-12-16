@@ -189,7 +189,7 @@ const VENTAS_DIA_PLANILLA = [
   {fecha:"2026-11-09",monto:89453},{fecha:"2026-11-10",monto:72171},{fecha:"2026-11-11",monto:87060},{fecha:"2026-11-12",monto:76935},{fecha:"2026-11-13",monto:182698,obs:"incluye venta al Municipio de El Carmen"},{fecha:"2026-11-14",monto:45526},
   {fecha:"2026-11-16",monto:93199},{fecha:"2026-11-17",monto:59776},{fecha:"2026-11-18",monto:86526},{fecha:"2026-11-19",monto:52157},{fecha:"2026-11-20",monto:86302},{fecha:"2026-11-21",monto:54374},
   {fecha:"2026-11-23",monto:78080},{fecha:"2026-11-24",monto:73516},{fecha:"2026-11-25",monto:86794},{fecha:"2026-11-26",monto:105426},{fecha:"2026-11-27",monto:132490},{fecha:"2026-11-28",monto:67837},{fecha:"2026-11-30",monto:102284},
-  {fecha:"2026-12-01",monto:107092},{fecha:"2026-12-02",monto:102123},{fecha:"2026-12-03",monto:108199},{fecha:"2026-12-04",monto:90038},{fecha:"2026-12-05",monto:74925},{fecha:"2026-12-07",monto:122398},{fecha:"2026-12-08",monto:94825},{fecha:"2026-12-09",monto:71444},{fecha:"2026-12-10",monto:84964},{fecha:"2026-12-11",monto:86385},{fecha:"2026-12-12",monto:74110},
+  {fecha:"2026-12-01",monto:107092},{fecha:"2026-12-02",monto:102123},{fecha:"2026-12-03",monto:108199},{fecha:"2026-12-04",monto:90038},{fecha:"2026-12-05",monto:74925},{fecha:"2026-12-07",monto:122398},{fecha:"2026-12-08",monto:94825},{fecha:"2026-12-09",monto:71444},{fecha:"2026-12-10",monto:84964},{fecha:"2026-12-11",monto:86385},{fecha:"2026-12-12",monto:74110},{fecha:"2026-12-14",monto:62239},{fecha:"2026-12-15",monto:92959},
 ];
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
@@ -359,7 +359,7 @@ const DEPOSITOS_CLAUDE = [
 ];
 // Tickets del mes en curso (planilla "Analisis tickets")
 // Mes en curso: diciembre 2026 todavía sin tickets en la planilla (se completa cuando Esteban pase cantidad y promedio)
-const TK_CURSO = { mes:11, anio:2026, hasta:"12/12", cantidad:null, promedio:null, dias:null };
+const TK_CURSO = { mes:11, anio:2026, hasta:"15/12", cantidad:1246, promedio:758.53, dias:15 }; // planilla 16/12: diciembre 1 al 15 (1.246 tickets, promedio 758,53)
 const TK=[
   {mes:"Ene",c23:1858,p23:632,c24:1754,p24:651.1,c25:2333,p25:727,c26:2695,p26:699},
   {mes:"Feb",c23:1448,p23:583,c24:1533,p24:645.6,c25:1974,p25:676,c26:1985,p26:689},
