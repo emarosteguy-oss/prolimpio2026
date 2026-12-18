@@ -844,7 +844,7 @@ const noCuadra = c => chequearCierre(c).filter(x=>!x.ok&&!x.campos.includes("fec
 const AVISO_NO_CUADRA = "⚠️ NO CUADRA";
 const difCierre = c => { const d=nC(c.diferencia); if(d!=null) return d; const a=nC(c.efectivoContado),b=nC(c.saldoSistema); return a!=null&&b!=null?a-b:null; };
 const reducirFoto = (file) => new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=rej; fr.onload=()=>{ const img=new Image(); img.onerror=rej; img.onload=()=>{
-  const M=1700; let w=img.width,h=img.height; const k=Math.min(1,M/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+  const M=2600; let w=img.width,h=img.height; const k=Math.min(1,M/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
   const cv=document.createElement("canvas"); cv.width=w; cv.height=h; cv.getContext("2d").drawImage(img,0,0,w,h); res(cv.toDataURL("image/jpeg",0.85)); }; img.src=fr.result; }; fr.readAsDataURL(file); });
 const PROMPT_CIERRE = `Sos un asistente que lee cierres de caja de un local comercial en Uruguay. Las fotos pueden estar giradas o tener varios papeles juntos. Los números usan coma para miles y punto para decimales (ej: 25,438.00 = 25438).
 Las fechas de los tickets vienen como DD/MM/AA (ej: 23/10/26 = 2026-10-23, nunca 2023).
@@ -870,9 +870,69 @@ const fotoParaMail = async (urls) => {
   return null;
 };
 const achicarFoto = (url, M) => new Promise(res=>{ const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; const k=Math.min(1,M/Math.max(w,h)); const cv=document.createElement("canvas"); cv.width=Math.round(w*k); cv.height=Math.round(h*k); cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height); res(cv.toDataURL("image/jpeg",0.8)); }; img.onerror=()=>res(url); img.src=url; });
+// ── Lectura aparte de la hoja del ERP ("Desglose de Valores en Caja por Forma de Pago") ──
+// La foto entera achicada deja los números del ERP muy chicos y los modelos gratis suman mal o saltean la hoja.
+// Por eso: (1) se manda la foto en franjas a más resolución, (2) el modelo solo COPIA los renglones, sin sumar,
+// (3) la app clasifica y suma, y controla contra el Saldo impreso.
+const PROMPT_ERP = `Mirá SOLO la hoja A4 del ERP titulada "Desglose de Valores en Caja por Forma de Pago" (ignorá los tickets angostos "Y de Caja" y "Z de Caja"). Las imágenes son pedazos de la misma foto, que se superponen: un renglón puede aparecer en dos pedazos, copialo UNA sola vez.
+Los números usan coma para miles y punto para decimales (ej: 25,438.00 = 25438).
+Copiá cada renglón tal como está escrito, SIN sumar ni clasificar nada:
+- sección "1-Efectivo $": cada renglón con comp (columna "Tipo y Nº de Comprobante", ej "E-Factura Contado", "Gasto Recibo", "Movimiento De Caja"), concepto (columna "Rubro y Concepto", ej "7 Apertura De Caja", "11 Ingreso De Pos", "0 Deposito DE - Cuenta", "3 TA -TA SA"), entrada y salida (número o null). Y los totales impresos: "Sub Total" de entrada y de salida, y "Saldo".
+- sección "21-Pos Alambrico Manual" (si está): sus renglones igual, y su "Saldo".
+Si un número no se lee con seguridad, ponelo null. Si la hoja no está en las imágenes, hayHoja es false.
+Devolvé SOLO un JSON entre <json> y </json>:
+{"hayHoja":true,"efectivo":[{"comp":"","concepto":"","entrada":null,"salida":null}],"efectivoSubEntrada":null,"efectivoSubSalida":null,"efectivoSaldo":null,"hayPosManual":false,"posManual":[{"comp":"","concepto":"","entrada":null,"salida":null}],"posManualSaldo":null}`;
+const numErp = v => { if(v==null||v==="") return null; if(typeof v==="number") return isFinite(v)?v:null;
+  let s=String(v).replace(/[^\d.,-]/g,""); if(!s) return null;
+  if(/,\d{3}(\.|$)/.test(s)||/\.\d{2}$/.test(s)) s=s.replace(/,/g,""); else s=s.replace(/\./g,"").replace(",",".");
+  const n=Number(s); return isFinite(n)?n:null; };
+const sinTilde = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+// Clasifica y suma los renglones copiados. Devuelve los campos del cierre y si cuadra con el Saldo impreso.
+const calcularErp = (j, aperturaPrev=null) => {
+  if(!j||j.hayHoja===false||!Array.isArray(j.efectivo)||!j.efectivo.length) return null;
+  const R={apertura:null,ingresoPos:0,deposito:0,ventas:0,gastos:0,cobros:0,otrasEnt:0,sumE:0,sumS:0,det:[]};
+  for(const l of j.efectivo){ const e=numErp(l&&l.entrada)||0, s=numErp(l&&l.salida)||0; if(!e&&!s) continue;
+    R.sumE+=e; R.sumS+=s; const comp=sinTilde(l.comp), con=sinTilde(l.concepto), t=comp+" "+con;
+    if(/apertura/.test(t)) R.apertura=(R.apertura||0)+e-s;
+    else if(/ingreso\s*(de\s*)?pos/.test(t)) R.ingresoPos+=e-s;
+    else if(/deposito/.test(t)) R.deposito+=s-e;
+    else if(/devoluc/.test(comp)) R.ventas+=e-s;
+    else if(/contado/.test(comp)) R.ventas+=e-s;
+    else if(/^\s*recibo/.test(comp)&&e) R.cobros+=e;
+    else { if(s){ R.gastos+=s; R.det.push(`${String(l.comp||"").trim()} ${String(l.concepto||"").replace(/^\s*\d+\s+/,"").trim()} ${s.toFixed(2)}`.trim()); } if(e) R.otrasEnt+=e; } }
+  const saldoImp=numErp(j.efectivoSaldo), calc=R.sumE-R.sumS;
+  const subOk=(numErp(j.efectivoSubEntrada)==null||Math.abs(numErp(j.efectivoSubEntrada)-R.sumE)<=1)&&(numErp(j.efectivoSubSalida)==null||Math.abs(numErp(j.efectivoSubSalida)-R.sumS)<=1);
+  const saldoOk=saldoImp!=null&&Math.abs(saldoImp-calc)<=1;
+  // un cobro (Recibo) o una entrada que no es venta compensa gastos del mismo día (ej. Recibo y Gasto Recibo del mismo cliente)
+  const gastosEf=Math.max(0,R.gastos-R.cobros-R.otrasEnt);
+  let tarjeta=0;
+  if(Array.isArray(j.posManual)&&j.posManual.length){ let sE=0,sS=0; for(const l of j.posManual){ sE+=numErp(l&&l.entrada)||0; sS+=numErp(l&&l.salida)||0; }
+    const imp=numErp(j.posManualSaldo); tarjeta=(imp!=null&&Math.abs(imp-(sE-sS))>1&&sE)?sE-sS:(imp!=null?imp:sE-sS); }
+  else if(numErp(j.posManualSaldo)!=null) tarjeta=numErp(j.posManualSaldo);
+  const campos={ventasErp:Math.round(R.ventas),tarjetaErp:Math.round(tarjeta),gastosEf:Math.round(gastosEf),deposito:Math.round(R.deposito),saldoErp:Math.round(saldoImp!=null?saldoImp:calc)};
+  if(R.apertura!=null) campos.aperturaErp=Math.round(R.apertura);
+  // el modelo salteó el renglón de la apertura: sale del Saldo impreso, y se acepta si da el Sub Total impreso o el saldo del cierre anterior
+  else if(saldoImp!=null&&saldoImp-calc>0){ const ded=Math.round(saldoImp-calc), subE=numErp(j.efectivoSubEntrada);
+    const okSub=subE!=null&&Math.abs(R.sumE+ded-subE)<=1&&numErp(j.efectivoSubSalida)!=null&&Math.abs(numErp(j.efectivoSubSalida)-R.sumS)<=1, okPrev=aperturaPrev!=null&&Math.abs(ded-aperturaPrev)<=1;
+    if(okSub||okPrev){ campos.aperturaErp=ded; return {campos,ingresoPos:Math.round(R.ingresoPos),gastosDetalle:R.det.join("; "),ok:true,saldoOk:true,subOk:true,aperturaDeducida:true}; } }
+  return {campos,ingresoPos:Math.round(R.ingresoPos),gastosDetalle:R.det.join("; "),ok:saldoOk&&subOk&&R.apertura!=null,saldoOk,subOk};
+};
+// Pedazos de la foto para leer la hoja del ERP: si hay una sola foto, 4 franjas horizontales que se superponen
+// (cualquier papel que ocupe hasta un tercio del alto entra entero en alguna); si hay varias fotos, cada foto entera.
+const franjasErp = async (urls) => {
+  const cargar=u=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u;});
+  const imgs=(await Promise.all(urls.map(cargar))).filter(Boolean); if(!imgs.length) return urls;
+  const recorte=(img,y0,h,W)=>{ const k=Math.min(1,W/img.width); const cv=document.createElement("canvas"); cv.width=Math.round(img.width*k); cv.height=Math.round(h*k);
+    cv.getContext("2d").drawImage(img,0,y0,img.width,h,0,0,cv.width,cv.height); return cv.toDataURL("image/jpeg",0.85); };
+  if(imgs.length>1) return imgs.map(i=>recorte(i,0,i.height,2000));
+  const img=imgs[0], H=img.height, h=Math.round(H*0.5);
+  return [0,1/6,2/6,0.5].map(f=>recorte(img,Math.min(H-h,Math.round(H*f)),h,2000));
+};
 let CANCELAR_LECTURA = null;
 let GUARDANDO_CIERRE = false;
-const leerCierreConIA = async (fotos, orKey, onEstado) => {
+const leerCierreConIA = async (fotosOrig, orKey, onEstado, aperturaPrev=null) => {
+  // las fotos se guardan grandes para leer la hoja del ERP; la lectura general va con la foto de siempre (1700 px)
+  const fotos=await Promise.all(fotosOrig.map(u=>achicarFoto(u,1700)));
   let cancelado=false; CANCELAR_LECTURA=()=>{cancelado=true; if(ctrlActual) ctrlActual.abort();}; let ctrlActual=null;
   let modelos=[], fuente="lista", pagos=[];
   // Modelos pagos muy baratos (menos de 1 centavo de dólar por cierre): se prueban primero; si la cuenta no tiene saldo, fallan al instante y se sigue con los gratuitos.
@@ -889,11 +949,11 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
   if(usarPago) modelos=[...pagos,...modelos];
   let sinSaldo=false;
   const errores=[];
-  const pedir=async(model,imgs)=>{
+  const pedir=async(model,imgs,prompt=PROMPT_CIERRE,maxTok=1500)=>{
     if(cancelado) throw new Error("cancelado");
     const ctrl=new AbortController(); ctrlActual=ctrl; const to=setTimeout(()=>ctrl.abort(),45000);
     let r; try{ r=await fetch("https://openrouter.ai/api/v1/chat/completions",{signal:ctrl.signal,method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${orKey}`,"HTTP-Referer":"https://emarosteguy-oss.github.io/prolimpio2026/","X-Title":"PROlimpio Durazno"},
-      body:JSON.stringify({model,temperature:0,max_tokens:1500,messages:[{role:"user",content:[{type:"text",text:PROMPT_CIERRE},...imgs.map(u=>({type:"image_url",image_url:{url:u}}))]}]})}); }
+      body:JSON.stringify({model,temperature:0,max_tokens:maxTok,messages:[{role:"user",content:[{type:"text",text:prompt},...imgs.map(u=>({type:"image_url",image_url:{url:u}}))]}]})}); }
     catch(e){ clearTimeout(to); throw new Error(cancelado?"cancelado":"no respondió en 45 segundos"); }
     let d={}; try{d=await r.json();}catch(e){ clearTimeout(to); if(cancelado) throw new Error("cancelado"); throw new Error("no respondió en 45 segundos"); }
     clearTimeout(to);
@@ -905,10 +965,32 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
   let chicas=null;
   // Una lectura solo se acepta si cuadra con los controles del formulario; si no, se prueba otro modelo
   let mejor=null;
-  const evaluar=(datos,model)=>{ const malos=chequearCierre(datos).filter(x=>!x.ok);
-    if(!malos.length) return {ok:true,datos,modelo:model,errores};
+  // 1) Hoja del ERP aparte: el modelo copia los renglones y la app hace las cuentas (se acepta si cuadra con el Saldo impreso)
+  let erp=null, erpModelo=null, erpMejor=null;
+  try{ onEstado&&onEstado("Preparando la hoja del ERP…"); const franjas=await franjasErp(fotosOrig); let resp=0, tries=0, sinHoja=0;
+    for(const model of modelos){
+      if(cancelado||resp>=3||tries>=4) break; const esPago=!model.endsWith(":free"); if(esPago&&sinSaldo) continue;
+      const nom=model.replace(":free",""); tries++;
+      try{ onEstado&&onEstado(`Leyendo la hoja del ERP con ${nom}…`); const j=await pedir(model,franjas,PROMPT_ERP,3000); resp++;
+        const c=calcularErp(j,aperturaPrev);
+        if(!c){ if(j&&j.hayHoja===false&&++sinHoja>=2) break; errores.push(`ERP ${nom}: no encontró la hoja`); continue; }
+        if(c.ok){ erp=c; erpModelo=model; break; }
+        errores.push(`ERP ${nom}: los renglones no dan el Saldo impreso`);
+        if(c.saldoOk&&(!erpMejor||(c.campos.aperturaErp!=null&&erpMejor.c.campos.aperturaErp==null))) erpMejor={c,model};
+      }catch(e){ if(cancelado) break; const m=String(e.message||e); if(esPago&&/credit|insufficient|402|balance|payment/i.test(m)) sinSaldo=true; errores.push(`ERP ${nom}: ${m}`); }
+    }
+  }catch(e){}
+  if(cancelado) return {ok:false,error:"Lectura cancelada",errores:[...errores,"Cancelada por el usuario"]};
+  if(!erp&&erpMejor){ erp=erpMejor.c; erpModelo=erpMejor.model; }
+  const apPrev=!!(erp&&erp.campos.aperturaErp==null&&aperturaPrev!=null);
+  const conErp=d=>{ if(!erp) return d; const m={...d,...erp.campos}; if(apPrev) m.aperturaErp=aperturaPrev; if(nC(d.salidaPos)==null&&erp.ingresoPos) m.salidaPos=erp.ingresoPos; m.gastosDetalle=erp.gastosDetalle; return m; };
+  // 2) Tickets Y y Z (lectura general); los números del ERP salen de la lectura aparte
+  const evaluar=(datos0,model)=>{ const datos=conErp(datos0); const malos=chequearCierre(datos).filter(x=>!x.ok);
+    if(!malos.length) return {ok:true,datos,modelo:model,erpModelo,apPrev,errores};
     errores.push(`${model.replace(":free","")}: ${malos.length} control(es) no cuadran`);
-    if(!mejor||malos.length<mejor.malos) mejor={datos,modelo:model,malos:malos.length};
+    // una lectura que saltea la hoja del ERP no gana como "la menos mala"
+    const pen=malos.length+(!erp&&nC(datos.aperturaErp)==null&&nC(datos.saldoErp)==null?1:0);
+    if(!mejor||pen<mejor.malos) mejor={datos,modelo:model,malos:pen};
     return null; };
   for(const model of modelos){
     const nom=model.replace(":free",""); const esPago=!model.endsWith(":free");
@@ -925,8 +1007,8 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
     }
   }
   // ningún modelo logró cuadrar: se devuelve la lectura con menos controles fallidos, marcada para revisar
-  if(mejor) return {ok:true,datos:mejor.datos,modelo:mejor.modelo,errores,aviso:true};
-  return {ok:false,error:errores.length?errores[errores.length-1]:"sin modelos",errores,fuente,modelos,sinSaldo};
+  if(mejor) return {ok:true,datos:mejor.datos,modelo:mejor.modelo,erpModelo,apPrev,errores,aviso:true};
+  return {ok:false,error:errores.length?errores[errores.length-1]:"sin modelos",errores,fuente,modelos,sinSaldo,erpDatos:erp?conErp({}):null,erpModelo,apPrev};
 };
 const sha256 = async (s) => { const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""); };
 const HEAD_CIERRES = ["Fecha","Cajero",...CIERRE_CAMPOS.map(c=>c[1]),"Ventas credito","Ventas transferencia","Detalle gastos","Observacion","Timestamp"];
@@ -1751,16 +1833,27 @@ export default function App(){
     if(!fotos.length){showToast("Sacá o elegí la foto del cierre","er");return;}
     if(!orKey){showToast("Falta la clave de OpenRouter en este equipo","er");return;}
     setLeyendo("Preparando fotos…"); setLeido(null);
-    const r=await leerCierreConIA(fotos,orKey,setLeyendo);
+    // saldo con que cerró la caja del ERP el último cierre anterior al de hoy (es la apertura de hoy)
+    const fRef=cjF.fecha||hoyISO(); const cPrev=sheetCierres2.filter(c=>c.fecha<fRef&&nC(c.saldoErp)!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];
+    const r=await leerCierreConIA(fotos,orKey,setLeyendo,cPrev?nC(cPrev.saldoErp):null);
     setLeyendo("");
-    if(!r.ok){showToast("No pude leer la foto: completá a mano","er");setLeido({error:r.error,errores:r.errores,fuente:r.fuente});return;}
-    const d=r.datos; const n={...cjF};
+    if(!r.ok&&!r.erpDatos){showToast("No pude leer la foto: completá a mano","er");setLeido({error:r.error,errores:r.errores,fuente:r.fuente});return;}
+    const d=r.ok?r.datos:r.erpDatos; const n={...cjF};
     CIERRE_CAMPOS.forEach(([k])=>{ if(d[k]!=null&&!isNaN(Number(d[k]))) n[k]=String(Math.abs(Number(d[k]))*(k==="diferencia"&&Number(d[k])<0?-1:1)); });
-    if(d.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) n.fecha=fechaCierreOk(d.fecha); arreglarErp(n);
+    if(d.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) n.fecha=fechaCierreOk(d.fecha);
+    // si falta la apertura de la caja del ERP, es el saldo con que cerró el día anterior
+    let notaAp=r.apPrev&&cPrev?`apertura del ERP tomada del cierre del ${cPrev.fecha.slice(8,10)}/${cPrev.fecha.slice(5,7)}`:"";
+    if(nC(n.aperturaErp)==null){ const prev=sheetCierres2.filter(c=>c.fecha<n.fecha&&nC(c.saldoErp)!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];
+      if(prev){ n.aperturaErp=String(nC(prev.saldoErp)); notaAp=`apertura del ERP tomada del cierre del ${prev.fecha.slice(8,10)}/${prev.fecha.slice(5,7)}`; } }
+    arreglarErp(n);
+    // queda anotado quién leyó (si la observación no dice "Leído con", el cierre se cargó a mano)
+    { const nota=[r.ok?"Leído con "+String(r.modelo||"").replace(":free",""):"Tickets cargados a mano", r.erpModelo?"hoja del ERP con "+r.erpModelo.replace(":free",""):"hoja del ERP no leída", notaAp].filter(Boolean).join("; ");
+      n.obs=[nota, String(n.obs||"").replace(/^(Leído con|Tickets cargados a mano)[^|]*\|?\s*/,"").trim()].filter(Boolean).join(" | "); }
+    if(!r.ok){ setCjF(n); setLeido({error:r.error,errores:r.errores,fuente:r.fuente,erp:r.erpModelo}); showToast("No pude leer los tickets: la hoja del ERP sí. Completá el resto a mano","er"); return; }
     if(d.credito!=null&&!isNaN(Number(d.credito))&&Number(d.credito)>0&&!nC(n.credito)) n.credito=String(Math.abs(Number(d.credito)));
     if(d.cajero) n.cajero=cajeraConocida(d.cajero);
     if(d.gastosDetalle) n.gastosDetalle=textoGastos(d.gastosDetalle);
-    setCjF(n); setLeido({modelo:r.modelo,aviso:!!r.aviso});
+    setCjF(n); setLeido({modelo:r.modelo,aviso:!!r.aviso,erp:r.erpModelo||""});
     if(r.aviso) showToast("⚠ La foto no cuadra en algún control: revisá los números antes de guardar","er"); else showToast("✓ Foto leída: revisá los números");
   };
   // Datos que vienen del "Lector de cierres" (página de Claude): link #cierre=CODIGO o código pegado
@@ -2356,7 +2449,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               {fotos.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>{fotos.map((u,i)=><div key={i} style={{position:"relative"}}><img src={u} alt="" style={{width:72,height:72,objectFit:"cover",borderRadius:8,border:"1px solid #F2C9A0"}}/><button onClick={()=>setFotos(p=>p.filter((_,j)=>j!==i))} style={{position:"absolute",top:-6,right:-6,background:"#B91C1C",color:"#fff",border:"none",borderRadius:"50%",width:22,height:22,cursor:"pointer"}}>×</button></div>)}</div>}
               <button className="btn btn-p" style={{marginTop:12,width:"100%",fontSize:"1.05rem"}} disabled={!!leyendo} onClick={analizarFotos}>{leyendo?`⏳ ${leyendo}`:"✨ Leer la foto y completar"}</button>
               {leyendo&&<button className="btn btn-s" style={{marginTop:8,width:"100%"}} onClick={()=>{CANCELAR_LECTURA&&CANCELAR_LECTURA();}}>✋ Cancelar lectura</button>}
-              {leido&&leido.modelo&&<div className="tsm" style={{marginTop:8}}>Leído con {leido.modelo.replace(":free","")}. Revisá que los números coincidan con el papel.</div>}
+              {leido&&leido.modelo&&<div className="tsm" style={{marginTop:8}}>Leído con {leido.modelo.replace(":free","")}{leido.erp?` · hoja del ERP con ${leido.erp.replace(":free","")}`:" · la hoja del ERP no se pudo leer: revisá esos números a mano"}. Revisá que los números coincidan con el papel.</div>}
               {leido&&leido.error&&<div className="tsm" style={{marginTop:8,color:"#B91C1C"}}>No se pudo leer automáticamente. Completá los números a mano.
                 <details style={{marginTop:6}}><summary style={{cursor:"pointer"}}>Ver detalle ({(leido.errores||[]).length} modelos probados)</summary>
                   <div style={{marginTop:6,fontSize:".82rem",color:"var(--text2)",wordBreak:"break-word"}}>{(leido.errores||[leido.error]).map((x,i)=><div key={i} style={{marginBottom:4}}>• {x}</div>)}{leido.fuente?<div>Lista de modelos: {leido.fuente}</div>:null}</div></details>
