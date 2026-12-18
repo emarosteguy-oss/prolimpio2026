@@ -872,13 +872,16 @@ const fotoParaMail = async (urls) => {
 const achicarFoto = (url, M) => new Promise(res=>{ const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; const k=Math.min(1,M/Math.max(w,h)); const cv=document.createElement("canvas"); cv.width=Math.round(w*k); cv.height=Math.round(h*k); cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height); res(cv.toDataURL("image/jpeg",0.8)); }; img.onerror=()=>res(url); img.src=url; });
 let CANCELAR_LECTURA = null;
 let GUARDANDO_CIERRE = false;
+let RENOV_EN_CURSO = null; // renovación del permiso de Google en curso (se comparte, nunca dos a la vez)
 const leerCierreConIA = async (fotos, orKey, onEstado) => {
+  // tope total: la lectura nunca tarda más de 2 minutos (después se completa a mano)
+  const LIMITE=Date.now()+120000; const quedaT=()=>LIMITE-Date.now();
   let cancelado=false; CANCELAR_LECTURA=()=>{cancelado=true; if(ctrlActual) ctrlActual.abort();}; let ctrlActual=null;
   let modelos=[], fuente="lista", pagos=[];
   // Modelos pagos muy baratos (menos de 1 centavo de dólar por cierre): se prueban primero; si la cuenta no tiene saldo, fallan al instante y se sigue con los gratuitos.
   const PREF_PAGO=["google/gemini-2.5-flash","google/gemini-2.5-flash-lite","openai/gpt-4.1-mini","openai/gpt-4o-mini","google/gemini-2.0-flash-001"];
   let usarPago=false; try{ usarPago=localStorage.getItem("prolimpio_vision_pago")==="si"; }catch(e){} // de fábrica solo modelos gratis
-  try{ const r=await fetch("https://openrouter.ai/api/v1/models"); if(r.ok){ const j=await r.json();
+  try{ const acL=new AbortController(); const toL=setTimeout(()=>acL.abort(),10000); const r=await fetch("https://openrouter.ai/api/v1/models",{signal:acL.signal}).finally(()=>clearTimeout(toL)); if(r.ok){ const j=await r.json();
     const conImg=new Set((j.data||[]).filter(m=>(m.architecture?.input_modalities||[]).includes("image")).map(m=>m.id));
     pagos=PREF_PAGO.filter(id=>conImg.has(id)).slice(0,2);
     const pref=["qwen2.5-vl","qwen-2.5-vl","qwen3-vl","llama-4-maverick","llama-4-scout","gemma-3-27b","mistral-small-3","kimi-vl","gemma-3"]; const sc=id=>{const i=pref.findIndex(p=>id.includes(p));return i<0?99:i;};
@@ -891,7 +894,8 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
   const errores=[];
   const pedir=async(model,imgs)=>{
     if(cancelado) throw new Error("cancelado");
-    const ctrl=new AbortController(); ctrlActual=ctrl; const to=setTimeout(()=>ctrl.abort(),45000);
+    if(quedaT()<8000) throw new Error("sin tiempo");
+    const ctrl=new AbortController(); ctrlActual=ctrl; const to=setTimeout(()=>ctrl.abort(),Math.min(45000,quedaT()));
     let r; try{ r=await fetch("https://openrouter.ai/api/v1/chat/completions",{signal:ctrl.signal,method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${orKey}`,"HTTP-Referer":"https://emarosteguy-oss.github.io/prolimpio2026/","X-Title":"PROlimpio Durazno"},
       body:JSON.stringify({model,temperature:0,max_tokens:1500,messages:[{role:"user",content:[{type:"text",text:PROMPT_CIERRE},...imgs.map(u=>({type:"image_url",image_url:{url:u}}))]}]})}); }
     catch(e){ clearTimeout(to); throw new Error(cancelado?"cancelado":"no respondió en 45 segundos"); }
@@ -911,6 +915,7 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
     if(!mejor||malos.length<mejor.malos) mejor={datos,modelo:model,malos:malos.length};
     return null; };
   for(const model of modelos){
+    if(quedaT()<8000){ errores.push("Se cortó la lectura a los 2 minutos"); break; }
     const nom=model.replace(":free",""); const esPago=!model.endsWith(":free");
     if(esPago&&sinSaldo) continue;
     try{ onEstado&&onEstado(`Leyendo con ${nom}…`); const res=evaluar(await pedir(model,fotos),model); if(res) return res; continue; }
@@ -1536,11 +1541,12 @@ export default function App(){
     });
     client.requestAccessToken(yaConecto()?{prompt:""}:{});
   };
-  const handleLogin = () => { if(Date.now()-(renovandoDesde.current||0)<5000) return; conectar("manual"); }; // si el mismo toque ya está renovando, no abre otra ventanita
+  const handleLogin = () => { if(RENOV_EN_CURSO){ showToast("Conectando con Google…"); return; } conectar("manual"); }; // si el mismo toque ya está renovando, no abre otra ventanita (si falla, el próximo toque abre la de Google) // si el mismo toque ya está renovando, no abre otra ventanita
   // Permiso vencido mientras se usa la app (Google responde 401)
   const tokenVencido = () => { borrarTok(); setToken(null); setSyncStatus("disconnected"); setPideToque(true); };
   // Pide un permiso nuevo a Google sin mostrar nada (el celu ya dio permiso antes); devuelve el token o null
-  const renovarToken = () => new Promise(res => {
+  const renovarToken = () => { if(RENOV_EN_CURSO) return RENOV_EN_CURSO; RENOV_EN_CURSO=renovarToken1().finally(()=>{ RENOV_EN_CURSO=null; }); return RENOV_EN_CURSO; };
+  const renovarToken1 = () => new Promise(res => {
     if(!window.google?.accounts?.oauth2){ res(null); return; }
     let hint=""; try{ hint=localStorage.getItem("prolimpio_gmail")||""; }catch(e){}
     let listo=false; const fin=t=>{ if(!listo){ listo=true; res(t); } }; setTimeout(()=>fin(null),25000);
