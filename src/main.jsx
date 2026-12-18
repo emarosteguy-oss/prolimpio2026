@@ -21,6 +21,9 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+// Service worker solo para los avisos al celular (no guarda caché)
+try{ if('serviceWorker' in navigator && location.pathname.indexOf('/cierres')<0) navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{}); }catch(e){}
+
 const rootEl=document.getElementById('root'); rootEl.innerHTML='';
 window.__plOK=true;
 ReactDOM.createRoot(rootEl).render(

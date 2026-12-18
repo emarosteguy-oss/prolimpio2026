@@ -1443,6 +1443,54 @@ const gapi_delete_row = async (token, sheetGid, rowIndex) => {
   return res.ok;
 };
 
+// ── Avisos al celular (Web Push): el celular se anota en la hoja "Avisos" de la planilla de cierres y el Apps Script de esa planilla manda los avisos ──
+const BASE_APP = "/prolimpio2026/";
+const b64aBytes = s => { s=String(s).trim().replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const r=atob(s); return Uint8Array.from(r,c=>c.charCodeAt(0)); };
+function AvisosCelular({token,sid}){
+  const [est,setEst]=useState("cargando"); const [clave,setClave]=useState(""); const [msg,setMsg]=useState("");
+  const ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/.test(ua), movil=ios||/Android/.test(ua);
+  const standalone=window.navigator.standalone===true||!!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+  const soporta="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  useEffect(()=>{ let vivo=true; (async()=>{
+    if(!soporta){ setEst(ios&&!standalone?"safari":ios?"viejo":"nosoporta"); return; }
+    try{ const reg=await navigator.serviceWorker.getRegistration(BASE_APP); const sub=reg&&await reg.pushManager.getSubscription();
+      if(sub&&Notification.permission==="granted"){ if(vivo) setEst("activo"); return; } }catch(e){}
+    if(Notification.permission==="denied"){ if(vivo) setEst("denegado"); return; }
+    try{ const r=await gapi_read(token,"Avisos!B1",sid); const k=(r[0]&&r[0][0])||""; if(vivo){ setClave(k); setEst(k?"pedir":"sinclave"); } }catch(e){ if(vivo) setEst("sinclave"); }
+  })(); return ()=>{vivo=false;}; },[token,sid]); // eslint-disable-line
+  const activar=async()=>{
+    let perm="default"; try{ perm=await Notification.requestPermission(); }catch(e){}
+    if(perm!=="granted"){ setEst(perm==="denied"?"denegado":"pedir"); if(perm!=="denied") setMsg("No se dio el permiso. Probá de nuevo y tocá Permitir."); return; }
+    setEst("guardando"); setMsg("");
+    try{
+      const reg=await navigator.serviceWorker.register(BASE_APP+"sw.js",{scope:BASE_APP}); await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64aBytes(clave)});
+      const j=sub.toJSON(); const ya=await gapi_read(token,"Avisos!C3:C200",sid);
+      if(!ya.some(r=>r[0]===j.endpoint)){
+        const equipo=ios?(/iPad/.test(ua)?"iPad":"iPhone"):/Android/.test(ua)?"Android":"Computadora";
+        const r=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent("Avisos!A2:F2")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+          body:JSON.stringify({values:[[new Date().toISOString(),equipo,j.endpoint,j.keys.p256dh,j.keys.auth,""]]})});
+        if(!r.ok) throw new Error("no se pudo guardar en la planilla ("+r.status+")");
+      }
+      setEst("activo"); setMsg("Listo. En unos 15 minutos te llega un aviso de bienvenida.");
+    }catch(e){ setEst("pedir"); setMsg("No se pudo activar: "+String(e&&e.message||e)); }
+  };
+  if(!movil||est==="cargando"||est==="nosoporta"||(est==="activo"&&!msg)) return null;
+  const caja={borderLeft:"5px solid #E84400"};
+  return <div className="card" style={caja}>
+    <div className="ctitle">🔔 Avisos en este celular</div>
+    {est==="pedir"&&<><div className="csub" style={{margin:"4px 0 10px"}}>Te aviso de cada cierre, de los pagos que vencen y del saldo, aunque no abras la app.</div>
+      <button className="btn btn-p" onClick={activar}>Activar avisos</button></>}
+    {est==="guardando"&&<div className="csub">Activando…</div>}
+    {est==="sinclave"&&<div className="csub">Falta un paso en la computadora: pegar el código de los avisos en Apps Script de la planilla de cierres.</div>}
+    {est==="safari"&&<div className="csub">Para recibir avisos, abrí la app desde el ícono PROlimpio de la pantalla de inicio, no desde Safari.</div>}
+    {est==="viejo"&&<div className="csub">Para recibir avisos, el iPhone necesita iOS 16.4 o más nuevo (Ajustes → General → Actualización de software).</div>}
+    {est==="denegado"&&<div className="csub">Los avisos están bloqueados. Activalos en Ajustes → Notificaciones → PROlimpio.</div>}
+    {msg&&<div className="csub" style={{marginTop:8}}>{msg}</div>}
+  </div>;
+}
+
 export default function App(){
   const [tab,setTab]=useState("hoy");
   const [gAnio,setGAnio]=useState(2026); const [gMes,setGMes]=useState(-1);
@@ -2126,6 +2174,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
   const pendMes=PENDIENTES.filter(p=>p.mes===mesKey&&!pagadasK.has(clavePend(p)));
   const fijosMesLista=(COSTOS_FIJOS_MES[mesKey]||COSTOS_FIJOS).filter(c=>!c.planilla&&!sheetPagos.find(p=>p.clave===claveFijo(mesKey,c.nombre)));
   const girosSinDebitar=PENDIENTES.filter(p=>/giro hecho/i.test(p.prov)&&!pagadasK.has(clavePend(p)));
+  // 18/12/2026: vencimientos sin pagar (40 días atrás a 45 adelante) para los avisos al celular; la app los deja en la hoja "Vencimientos" de la planilla de cierres
+  const vencLista=(()=>{ const hoy=hoyISO(), desde=isoDe(new Date(Date.now()-40*864e5)), lim=isoDe(new Date(Date.now()+45*864e5)), out=[]; const dd=n=>String(n).padStart(2,"0");
+    PENDIENTES.forEach(p=>{ if(!p.dia||pagadasK.has(clavePend(p))) return; const f=`${p.mes}-${dd(p.dia)}`; if(f>=desde&&f<=lim) out.push([f,p.prov,p.monto,p.tipo]); });
+    const meses=[]; for(let d=new Date(hoy.slice(0,7)+"-01T12:00:00");isoDe(d).slice(0,7)<=lim.slice(0,7);d.setMonth(d.getMonth()+1)) meses.push(isoDe(d).slice(0,7));
+    meses.forEach(m=>(COSTOS_FIJOS_MES[m]||COSTOS_FIJOS).forEach(c=>{ if(!c.dia||c.planilla||sheetPagos.find(x=>x.clave===claveFijo(m,c.nombre))) return; const f=`${m}-${dd(c.dia)}`; if(f>=desde&&f<=lim) out.push([f,c.nombre,c.monto,"fijo"]); }));
+    return out.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0); })();
+  const vencClave=JSON.stringify(vencLista);
   // saldo día por día hasta fin de mes, separando cómo se cobra cada venta:
   // tarjetas al día hábil siguiente (lo del viernes y sábado, el lunes), efectivo por buzonera al día siguiente (neto de gastos de caja),
   // transferencias el mismo día y crédito ~17 días después. Usa los cierres guardados (tarjetas y crédito que todavía no entraron)
@@ -2174,6 +2229,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
       await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent("Alertas!A2:H2")}?valueInputOption=RAW`,{method:"PUT",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
         body:JSON.stringify({values:[[new Date().toISOString(),minimo.mes,Math.round(minimo.saldo),Number(caja.alerta)||0,Number(caja.limite)||0,enAlerta?.mes||"",enLimite?.mes||"",esc]]})});
     }catch(e){} })(); return ()=>{vivo=false;}; },[token,modoCaja,alertaClave]); // eslint-disable-line
+  useEffect(()=>{ if(!token||modoCaja||syncStatus!=="ok") return; let vivo=true; (async()=>{ try{
+      const sid=sidCierres||SHEET_CIERRES, H={Authorization:`Bearer ${token}`,"Content-Type":"application/json"}, U=`https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/`;
+      if(!await gapi_ensure_sheet(token,"Vencimientos",["Fecha","Concepto","Monto","Tipo","Actualizado"],sid)||!vivo) return;
+      await fetch(U+encodeURIComponent("Vencimientos!A2:E500")+":clear",{method:"POST",headers:H}); if(!vivo) return;
+      const ts=new Date().toISOString();
+      if(vencLista.length) await fetch(U+encodeURIComponent(`Vencimientos!A2:E${vencLista.length+1}`)+"?valueInputOption=RAW",{method:"PUT",headers:H,body:JSON.stringify({values:vencLista.map(r=>[...r,ts])})});
+    }catch(e){} })(); return ()=>{vivo=false;}; },[token,modoCaja,syncStatus==="ok",vencClave]); // eslint-disable-line
   const ir=(t,id)=>{setTab(t); setTimeout(()=>{try{const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); else window.scrollTo({top:0});}catch(e){}},150);};
   const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"control",label:"🧾 Caja"},{id:"ventas",label:"📈 Ventas"},{id:"pagos",label:"💳 Pagos"},{id:"proy",label:"🔮 Proyección"},{id:"compras",label:"📦 Compras"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"}];
 
@@ -2211,6 +2273,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             <button className="qbtn" onClick={()=>ir("proy","ir-retiro")}>➖ Retiro</button>
             <button className="qbtn" onClick={()=>ir("pagos","ir-pagos")}>💳 Marcar un pago</button>
           </div>
+          {token&&!modoCaja&&<AvisosCelular token={token} sid={sidCierres||SHEET_CIERRES}/>}
           {!token&&<div className="banner">🔗 <span>Tocá <strong style={{color:"#C2410C",cursor:"pointer"}} onClick={handleLogin}>"Conectar Sheets"</strong> arriba para ver tus pagos, retiros y saldos guardados.</span></div>}
           <div className="card" style={{borderLeft:"5px solid #E84400"}}>
             <div className="ctitle">Saldo estimado de hoy</div>
