@@ -807,6 +807,16 @@ const arreglarErp = n => { const g=k=>nC(n[k]);
   // si el depósito quedó sumado como gasto, se descuenta
   if(g("gastosEf")!=null&&g("deposito")&&g("gastosEf")>=g("deposito")&&String(n.gastosDetalle||"").replace(/[.,]/g,"").includes(String(Math.round(g("deposito"))))) n.gastosEf=String(g("gastosEf")-g("deposito")); if(["aperturaErp","salidaPos","gastosEf","deposito","saldoErp"].every(k=>g(k)!=null)){ const calc=g("saldoErp")-g("aperturaErp")-g("salidaPos")+g("gastosEf")+g("deposito");
   if(calc>0&&Math.abs(calc-(g("ventasErp")||0))>1) n.ventasErp=String(Math.round(calc)); } };
+// completa lo que se deduce sin leer: aperturas = lo que quedó el cierre anterior; salida del POS por el saldo del sistema; ventas ERP por el saldo impreso
+const cierreAnterior = (lista, fecha) => [...(lista||[])].filter(c=>c.fecha&&c.fecha<fecha).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]||null;
+const completarCierre = (n, previo) => { const g=k=>nC(n[k]);
+  if(previo){ if(g("aperturaErp")==null&&previo.saldoErp!=null) n.aperturaErp=String(previo.saldoErp);
+    const finPrev=previo.efectivoContado!=null?previo.efectivoContado:previo.saldoSistema; if(g("aperturaPos")==null&&finPrev!=null) n.aperturaPos=String(finPrev); }
+  if(g("salidaPos")==null&&g("aperturaPos")!=null&&g("efectivoPos")!=null&&g("saldoSistema")!=null){ const s=g("aperturaPos")+g("efectivoPos")-g("saldoSistema"); if(s>=0) n.salidaPos=String(Math.round(s)); }
+  if(g("ventasErp")==null&&["aperturaErp","salidaPos","saldoErp"].every(k=>g(k)!=null)){ const c=g("saldoErp")-g("aperturaErp")-g("salidaPos")+(g("gastosEf")||0)+(g("deposito")||0); if(c>=0) n.ventasErp=String(Math.round(c)); }
+  return n; };
+// datos de la foto que no pueden faltar: una lectura sin ellos no se da por buena
+const CLAVE_LECTURA = ["saldoSistema","efectivoContado","saldoErp"];
 const textoGastos = g => Array.isArray(g) ? g.map(x=> x&&typeof x==="object" ? [x.concepto||x.detalle||x.descripcion||x.nombre||"", x.monto??x.importe??""].join(" ").trim() : String(x)).join("; ") : (g&&typeof g==="object" ? Object.values(g).join(" ") : String(g||""));
 // "Crédito de la casa" cobrado en el POS ya está dentro de la venta total del POS: no se suma dos veces
 const creditoFueraPos = c => { const cr=+c.credito||0; if(c.ventaPos==null||c.efectivoPos==null||c.tarjetasPos==null) return cr;
@@ -873,7 +883,7 @@ const achicarFoto = (url, M) => new Promise(res=>{ const img=new Image(); img.on
 let CANCELAR_LECTURA = null;
 let GUARDANDO_CIERRE = false;
 let RENOV_EN_CURSO = null; // renovación del permiso de Google en curso (se comparte, nunca dos a la vez)
-const leerCierreConIA = async (fotos, orKey, onEstado) => {
+const leerCierreConIA = async (fotos, orKey, onEstado, previo) => {
   // tope total: la lectura nunca tarda más de 2 minutos (después se completa a mano)
   const LIMITE=Date.now()+120000; const quedaT=()=>LIMITE-Date.now();
   let cancelado=false; CANCELAR_LECTURA=()=>{cancelado=true; if(ctrlActual) ctrlActual.abort();}; let ctrlActual=null;
@@ -909,10 +919,14 @@ const leerCierreConIA = async (fotos, orKey, onEstado) => {
   let chicas=null;
   // Una lectura solo se acepta si cuadra con los controles del formulario; si no, se prueba otro modelo
   let mejor=null;
-  const evaluar=(datos,model)=>{ const malos=chequearCierre(datos).filter(x=>!x.ok);
-    if(!malos.length) return {ok:true,datos,modelo:model,errores};
-    errores.push(`${model.replace(":free","")}: ${malos.length} control(es) no cuadran`);
-    if(!mejor||malos.length<mejor.malos) mejor={datos,modelo:model,malos:malos.length};
+  const evaluar=(datos,model)=>{ const n={}; Object.keys(datos||{}).forEach(k=>{n[k]=datos[k];}); CIERRE_CAMPOS.forEach(([k])=>{ n[k]=datos?.[k]==null||isNaN(Number(datos[k]))?"":String(datos[k]); });
+    completarCierre(n,previo); const malos=chequearCierre(n).filter(x=>!x.ok);
+    // lo que falta cuenta en contra: una lectura que se saltea la hoja del ERP ya no gana por tener menos controles
+    const faltan=CLAVE_LECTURA.filter(k=>nC(n[k])==null);
+    if(!malos.length&&!faltan.length) return {ok:true,datos:n,modelo:model,errores};
+    errores.push(`${model.replace(":free","")}: ${malos.length} control(es) no cuadran${faltan.length?`, faltan ${faltan.length} dato(s)`:""}`);
+    const pts=malos.length+faltan.length;
+    if(!mejor||pts<mejor.malos) mejor={datos:n,modelo:model,malos:pts};
     return null; };
   for(const model of modelos){
     if(quedaT()<8000){ errores.push("Se cortó la lectura a los 2 minutos"); break; }
@@ -1805,12 +1819,14 @@ export default function App(){
     if(!fotos.length){showToast("Sacá o elegí la foto del cierre","er");return;}
     if(!orKey){showToast("Falta la clave de OpenRouter en este equipo","er");return;}
     setLeyendo("Preparando fotos…"); setLeido(null);
-    const r=await leerCierreConIA(fotos,orKey,setLeyendo);
+    const previo=cierreAnterior(sheetCierres2,cjF.fecha||hoyISO());
+    const r=await leerCierreConIA(fotos,orKey,setLeyendo,previo);
     setLeyendo("");
     if(!r.ok){showToast("No pude leer la foto: completá a mano","er");setLeido({error:r.error,errores:r.errores,fuente:r.fuente});return;}
     const d=r.datos; const n={...cjF};
     CIERRE_CAMPOS.forEach(([k])=>{ if(d[k]!=null&&!isNaN(Number(d[k]))) n[k]=String(Math.abs(Number(d[k]))*(k==="diferencia"&&Number(d[k])<0?-1:1)); });
-    if(d.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) n.fecha=fechaCierreOk(d.fecha); arreglarErp(n);
+    if(d.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) n.fecha=fechaCierreOk(d.fecha); arreglarErp(n); completarCierre(n,cierreAnterior(sheetCierres2,n.fecha));
+    n.obs=`Leído con ${String(r.modelo||"").replace(":free","")}`;
     if(d.credito!=null&&!isNaN(Number(d.credito))&&Number(d.credito)>0&&!nC(n.credito)) n.credito=String(Math.abs(Number(d.credito)));
     if(d.cajero) n.cajero=cajeraConocida(d.cajero);
     if(d.gastosDetalle) n.gastosDetalle=textoGastos(d.gastosDetalle);
@@ -1837,7 +1853,10 @@ export default function App(){
     { const prev=sheetCierres2.find(c=>c.fecha===cjF.fecha); if(prev){ const h=prev.ts?new Date(prev.ts).toLocaleTimeString("es-UY",{hour:"2-digit",minute:"2-digit"}):"";
       if(!window.confirm(`Ya hay un cierre guardado del ${cjF.fecha.split("-").reverse().join("/")}${h?` (a las ${h})`:""}. ¿Guardarlo de nuevo? Queda el último.`)) return; } }
     if(!cjF.fecha||nC(cjF.ventaPos)==null){showToast("Falta la fecha o la venta total","er");return;}
-    const malos=chequearCierre(cjF).filter(x=>!x.ok);
+    const cf={...cjF}; { const c=cf; completarCierre(c,cierreAnterior(sheetCierres2,c.fecha)); if(!leido?.modelo&&!/Leído con|a mano/.test(c.obs||"")) c.obs=["Cargado a mano",c.obs].filter(Boolean).join(" | ");
+      if(nC(c.saldoErp)==null&&!window.confirm("Falta el Saldo de la hoja del ERP (el último «Saldo» de la sección Efectivo). ¿Guardar igual?")) { setCjF(c); return; }
+      if(JSON.stringify(c)!==JSON.stringify(cjF)) setCjF(c); }
+    const malos=chequearCierre(cf).filter(x=>!x.ok);
     if(malos.length&&!window.confirm(`Hay ${malos.length} control(es) que no cierran. ¿Guardar igual?`)) return;
     const sid=sidCierres||SHEET_ID;
     GUARDANDO_CIERRE=true; setTimeout(()=>{GUARDANDO_CIERRE=false;},20000);
@@ -1847,9 +1866,9 @@ export default function App(){
     if(!tk){ GUARDANDO_CIERRE=false; setSyncStatus("disconnected"); setPideToque(true); showToast("Se venció el permiso de Google: tocá «Conectar» arriba y después Guardar de nuevo (los números no se pierden)","er"); return; }
     let okS=await gapi_ensure_sheet(tk,"CierresCaja",HEAD_CIERRES,sid);
     if(!okS&&GAPI_ULTIMO===401){ borrarTok(); tk=await renovarToken(); if(tk) okS=await gapi_ensure_sheet(tk,"CierresCaja",HEAD_CIERRES,sid); }
-    const obsLimpia=String(cjF.obs||"").replace(new RegExp("^"+AVISO_NO_CUADRA+"[^|]*\\|?\\s*"),"").trim();
+    const obsLimpia=String(cf.obs||"").replace(new RegExp("^"+AVISO_NO_CUADRA+"[^|]*\\|?\\s*"),"").trim();
     const obsFila=malos.length? `${AVISO_NO_CUADRA} (${malos.length} control${malos.length>1?"es":""}): ${malos.map(x=>x.txt).join("; ")}${obsLimpia?" | "+obsLimpia:""}` : obsLimpia;
-    const fila=[cjF.fecha,cjF.cajero||"",...CIERRE_CAMPOS.map(([k])=>nC(cjF[k])==null?"":String(nC(cjF[k]))),String(nC(cjF.credito)||0),String(nC(cjF.transferencia)||0),textoGastos(cjF.gastosDetalle),obsFila,new Date().toISOString()];
+    const fila=[cf.fecha,cf.cajero||"",...CIERRE_CAMPOS.map(([k])=>nC(cf[k])==null?"":String(nC(cf[k]))),String(nC(cf.credito)||0),String(nC(cf.transferencia)||0),textoGastos(cf.gastosDetalle),obsFila,new Date().toISOString()];
     // foto liviana para el mail, partida en pedazos de 45.000 caracteres (límite de una celda)
     try{ const b64=await fotoParaMail(fotos); if(b64 && okS){ const partes=b64.match(/.{1,45000}/g)||[];
         const meta=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}?fields=sheets.properties(sheetId,title,gridProperties.columnCount)`,{headers:{Authorization:`Bearer ${tk}`}}).then(r=>r.json());
@@ -1857,7 +1876,7 @@ export default function App(){
         if(hj&&fal>0) await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}:batchUpdate`,{method:"POST",headers:{Authorization:`Bearer ${tk}`,"Content-Type":"application/json"},body:JSON.stringify({requests:[{appendDimension:{sheetId:hj.properties.sheetId,dimension:"COLUMNS",length:fal+2}}]})});
         fila.push(...partes.map(x=>"img:"+x)); } }catch(e){}
     const ok=okS&&await gapi_append(tk,"CierresCaja",fila,sid); GUARDANDO_CIERRE=false;
-    if(ok){ setSyncStatus("ok"); setUltimoCierre({...cjF}); setCjF(CIERRE_VACIO()); setFotos([]); setLeido(null); await loadCierres2(tk); window.scrollTo({top:0,behavior:"smooth"}); }
+    if(ok){ setSyncStatus("ok"); setUltimoCierre({...cf}); setCjF(CIERRE_VACIO()); setFotos([]); setLeido(null); await loadCierres2(tk); window.scrollTo({top:0,behavior:"smooth"}); }
     else { setSyncStatus("error"); showToast(GAPI_ULTIMO===0?"No se pudo guardar: el celular no tiene internet. Los números quedan cargados: probá de nuevo en un rato":GAPI_ULTIMO===401||GAPI_ULTIMO===403?"Se venció el permiso de Google: tocá «Conectar» arriba y después Guardar de nuevo (los números no se pierden)":`No se pudo guardar (error ${GAPI_ULTIMO} de Google). Los números quedan cargados: probá de nuevo`,"er"); }
   };
   const activarModoCaja = async () => {
@@ -2446,12 +2465,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 {campo("ventaPos","Venta total POS")}{campo("efectivoPos","Efectivo POS")}{campo("tarjetasPos","Tarjetas POS")}
                 {campo("saldoSistema","Saldo efectivo según sistema")}{campo("efectivoContado","Efectivo contado")}{campo("diferencia","Diferencia de caja")}
                 {campo("deposito","Depósito al banco")}{campo("gastosEf","Gastos pagados en efectivo")}
+                {campo("saldoErp","Saldo de la hoja del ERP (último «Saldo» de Efectivo)",{destacar:nC(cjF.saldoErp)==null})}
               </div>
               <details style={{marginTop:12}}><summary style={{cursor:"pointer",color:"var(--text2)",fontWeight:600}}>Más datos (tarjetas por marca, caja ERP)</summary>
                 <div className="fg" style={{marginTop:10}}>
                   {campo("visa","Visa")}{campo("mastercard","Mastercard")}{campo("oca","OCA")}{campo("maestro","Maestro")}{campo("otrasTj","Otras tarjetas")}
                   {campo("aperturaPos","Apertura caja POS")}{campo("salidaPos","Salida de caja POS")}
-                  {campo("aperturaErp","Apertura caja ERP")}{campo("ventasErp","Ventas contado ERP")}{campo("tarjetaErp","Tarjeta en ERP (POS manual)")}{campo("saldoErp","Saldo final caja ERP")}
+                  {campo("aperturaErp","Apertura caja ERP")}{campo("ventasErp","Ventas contado ERP")}{campo("tarjetaErp","Tarjeta en ERP (POS manual)")}
                   <div className="fl"><label className="flabel">Detalle de gastos</label><input type="text" className="finput" value={cjF.gastosDetalle} onChange={set("gastosDetalle")} placeholder="ej: techo 12000, adelanto 1000"/></div>
                   <div className="fl"><label className="flabel">Observación</label><input type="text" className="finput" value={cjF.obs} onChange={set("obs")}/></div>
                 </div></details>
