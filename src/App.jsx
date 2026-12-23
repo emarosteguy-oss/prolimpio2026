@@ -273,6 +273,9 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-21",clave:"pend|2026-12|Bettasul|3726",concepto:"Bettasul",monto:3726,mes:"2026-12",ts:"2026-12-21T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (movimiento del 21/12); ya incluido en el saldo de referencia del 21/12"},
+  {fecha:"2026-12-20",clave:"cheque|2026-12|Enjoy vía SUBATIR — cheque 20/12|95819",concepto:"Enjoy vía SUBATIR — cheque 20/12",monto:95819,mes:"2026-12",ts:"2026-12-20T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (planilla 23/12, verde); ya incluido en el saldo de referencia del 21/12"},
+  {fecha:"2026-12-21",clave:"pend|2026-12|SUBATIR|149163",concepto:"SUBATIR (planilla 23/12)",monto:149163,mes:"2026-12",ts:"2026-12-21T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (planilla 23/12, verde); fecha de pago no confirmada, se asume incluido en el saldo de referencia del 21/12"},
   {fecha:"2026-12-15",clave:"pend|2026-12|Atersa|28729",concepto:"Atersa",monto:28729,mes:"2026-12",ts:"2026-12-15T12:00:00.000Z",cuenta:"Santander",obs:"débito Banca Digital 15/12 (confirmado por Esteban como pagado); ya incluido en el saldo de referencia del 16/12"},
   {fecha:"2026-12-16",clave:"pend|2026-12|SUBATIR|172508",concepto:"SUBATIR cheque clearing 16/12",monto:172508,mes:"2026-12",ts:"2026-12-16T12:00:00.000Z",cuenta:"Santander",obs:"cheque clearing 16/12 (confirmado por Esteban como pagado); ya incluido en el saldo de referencia del 16/12"},
   {fecha:"2026-12-16",clave:"pend|2026-12|Uruquim|42535",concepto:"Uruquim",monto:42535,mes:"2026-12",ts:"2026-12-16T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (planilla 16/12); cuenta no confirmada"},
