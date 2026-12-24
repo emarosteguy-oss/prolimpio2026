@@ -194,6 +194,10 @@ const VENTAS_DIA_PLANILLA = [
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
 const RETIROS_CLAUDE = [
+  {fecha:"2026-12-23",monto:1088.32,tipo:"Personal",cuenta:"BROU",ts:"2026-12-23T17:00:00.000Z",obs:"Comercio EL REPECHO 23/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-23",monto:908.21,tipo:"Personal",cuenta:"BROU",ts:"2026-12-23T17:00:00.000Z",obs:"Comercio SUPERMERCADO 23/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-22",monto:681.89,tipo:"Personal",cuenta:"BROU",ts:"2026-12-22T17:00:00.000Z",obs:"Comercio Supermercados El Dor 22/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-21",monto:5055.74,tipo:"Personal",cuenta:"BROU",ts:"2026-12-21T17:00:00.000Z",obs:"Comercio MEGA COLOR 21/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-23",monto:6500,tipo:"Personal",cuenta:"BROU",ts:"2026-12-23T17:00:00.000Z",obs:"TRF. E-BROU OTROS 23/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-23",monto:5500,tipo:"Personal",cuenta:"BROU",ts:"2026-12-23T17:00:00.000Z",obs:"TRF. E-BROU OTROS 23/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-22",monto:7500,tipo:"Personal",cuenta:"BROU",ts:"2026-12-22T17:00:00.000Z",obs:"TRF. E-BROU OTROS 22/12 (confirmado por Esteban como retiro personal)"},
@@ -277,6 +281,9 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-21",clave:"fijo|2026-12|Sueldos y BPS (con aguinaldo)",concepto:"Aguinaldo y BPS diciembre",monto:142664,mes:"2026-12",ts:"2026-12-21T12:00:00.000Z",cuenta:"Santander",obs:"aguinaldo 65.374 + BPS 77.290 (21/12), confirmado por Esteban 24/12; los sueldos (141.273) ya están cargados aparte el 04/12"},
+  {fecha:"2026-12-04",clave:"fijo|2026-12|UTE",concepto:"UTE del local",monto:6753,mes:"2026-12",ts:"2026-12-04T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); monto y fecha según planilla"},
+  {fecha:"2026-12-23",clave:"fijo|2026-12|Otros gastos",concepto:"Otros gastos (sin contador)",monto:36000,mes:"2026-12",ts:"2026-12-23T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); 45.000 de la planilla menos 9.000 del contador, ya cargado el 03/12; fecha no confirmada"},
   {fecha:"2026-12-23",clave:"pend|2026-12|Crédito Santander|53350",concepto:"Crédito Santander (cuota préstamo)",monto:53347.40,mes:"2026-12",ts:"2026-12-23T12:00:00.000Z",cuenta:"Santander",obs:"COBRO CUOTA PRESTAMO 23/12 (captura 24/12), confirmado por Esteban; ya incluido en el saldo del 24/12"},
   {fecha:"2026-12-16",clave:"pend|2026-12|Cuota Candela (468 USD)|19619",concepto:"Cuota Candela (468 USD)",monto:19619,mes:"2026-12",ts:"2026-12-16T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); fecha según vencimiento de la planilla, cuenta no confirmada"},
   {fecha:"2026-12-09",clave:"pend|2026-12|SUBATIR|160592",concepto:"SUBATIR cheque clearing 09/12",monto:160592,mes:"2026-12",ts:"2026-12-09T12:00:00.000Z",cuenta:"Santander",obs:"cheque clearing 09/12, confirmado por Esteban como pagado (24/12)"},
