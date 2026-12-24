@@ -281,6 +281,7 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-11-30",clave:"pend|2026-11|UNIMED|14076",concepto:"UNIMED",monto:14076,mes:"2026-11",ts:"2026-11-30T12:00:00.000Z",cuenta:"Santander",obs:"verde en la planilla 23/12, confirmado por Esteban como pagado (24/12); fecha y cuenta no confirmadas"},
   {fecha:"2026-12-21",clave:"fijo|2026-12|Sueldos y BPS (con aguinaldo)",concepto:"Aguinaldo y BPS diciembre",monto:142664,mes:"2026-12",ts:"2026-12-21T12:00:00.000Z",cuenta:"Santander",obs:"aguinaldo 65.374 + BPS 77.290 (21/12), confirmado por Esteban 24/12; los sueldos (141.273) ya están cargados aparte el 04/12"},
   {fecha:"2026-12-04",clave:"fijo|2026-12|UTE",concepto:"UTE del local",monto:6753,mes:"2026-12",ts:"2026-12-04T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); monto y fecha según planilla"},
   {fecha:"2026-12-23",clave:"fijo|2026-12|Otros gastos",concepto:"Otros gastos (sin contador)",monto:36000,mes:"2026-12",ts:"2026-12-23T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); 45.000 de la planilla menos 9.000 del contador, ya cargado el 03/12; fecha no confirmada"},
@@ -686,7 +687,6 @@ const PENDIENTES = [
   {mes:"2026-12",prov:"Atersa",monto:28729,dia:17,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:160592,dia:8,tipo:"cheque"},
   {mes:"2026-12",prov:"Jaspe",monto:18621,dia:12,tipo:"prov"},
-  {mes:"2026-12",prov:"Unimed",monto:14076,dia:14,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:172508,dia:15,tipo:"cheque"},
   {mes:"2026-12",prov:"Pontyn",monto:65687,dia:29,tipo:"prov"},
   {mes:"2026-12",prov:"Estuario Platino",monto:63310,dia:10,tipo:"prov"},
