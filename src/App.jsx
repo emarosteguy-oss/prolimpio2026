@@ -406,7 +406,7 @@ const GASTOS = {
     "2023": [24525,24525,24525,24525,24525,24525,24525,24525,24525,24525,26635,28845],
     "2024": [26635,26635,26635,26635,26635,26635,26635,26635,26635,26635,59931,59931],
     "2025": [59931,59931,59931,59931,59931,59931,59931,59931,59931,59931,62448,62448],
-    "2026": [62448,62448,62448,62448,62448,62448,62448,62448,62448,62448,65370,62448],
+    "2026": [62448,62448,62448,62448,62448,62448,62448,62448,62448,62448,65370,65370],
   },
   luz: {
     "2022": [11106,11096,11106,11106,11106,11106,11106,11106,11274,10562,10218,10218],
@@ -751,18 +751,19 @@ const diaHabilBancoSig = (iso) => { const d=new Date(iso+"T12:00:00"); do { d.se
 const DIAS_SEM = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
 const fCorta = iso => { const d=new Date(iso+"T12:00:00"); return `${DIAS_SEM[d.getDay()]} ${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}`; };
 const COSTOS_FIJOS = [
-  {nombre:"Alquiler", monto:62448},
+  {nombre:"Alquiler", monto:65370, dia:9},       // desde noviembre 2026 (antes 62.448)
   {nombre:"UTE", monto:6753, dia:4},       // débito automático en Santander
   {nombre:"OSE y Antel", monto:4791, dia:15},
-  {nombre:"Sueldos y BPS", monto:215000},
+  {nombre:"Sueldos", monto:138000, dia:5},   // 24/12/2026: separados según Esteban (antes 215.000 juntos)
+  {nombre:"BPS", monto:77000, dia:23},
   {nombre:"Publicidad", monto:25000},
-  {nombre:"IVA", monto:100000},
+  {nombre:"IVA", monto:100000, dia:27},
   {nombre:"Otros gastos", monto:55000},
 ];
 const COSTOS_FIJOS_MES = {
   "2026-10":[{nombre:"Alquiler",monto:62448,planilla:true},{nombre:"Luz",monto:11544},{nombre:"Sueldos",monto:140460,planilla:true},{nombre:"BPS (pagado 13/10, BROU)",monto:76051,planilla:true},{nombre:"Publicidad",monto:25000},{nombre:"IVA (DGI)",monto:117075},{nombre:"Contador (pagado 13/10, BROU)",monto:9000,planilla:true},{nombre:"Otros gastos (sin contador)",monto:36000},{nombre:"Correcaminata (pagada 02/10)",monto:10000,planilla:true},{nombre:"Correcaminata (pagada 20/10, efectivo de caja)",monto:5000,planilla:true}],
   "2026-11":[{nombre:"Sueldos de octubre",monto:128382,dia:6},{nombre:"Alquiler",monto:65370,dia:10},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Publicidad",monto:25000,dia:15},{nombre:"BPS",monto:72368,dia:20},{nombre:"IVA (DGI)",monto:23205,dia:20},{nombre:"Bomberos",monto:16000,dia:20},{nombre:"Otros gastos",monto:45000}], // planilla 16/11: BPS 73.000 (empleados 201.382), Bomberos 16.000. Planilla 04/11: sueldos 128.382 (Karen 41.599, Natalia 31.063, Valentina 27.532, Lucas 28.188), BPS 75.000 (empleados 203.382), IVA 110.000. Antes: sueldos ~125.000 (los paga el 6); BPS ~70–75.000 y IVA ~100.000 cerca del 20 (dato de Esteban; la planilla decía 95.000 y 120.000); los gastos de caja van en "Otros"
-  "2026-12":[{nombre:"Alquiler",monto:62448},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Sueldos y BPS (con aguinaldo)",monto:287437,dia:23},{nombre:"Publicidad",monto:25000},{nombre:"IVA",monto:127000,dia:27},{nombre:"Otros gastos",monto:45000}],
+  "2026-12":[{nombre:"Alquiler",monto:65370},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Sueldos y BPS (con aguinaldo)",monto:287437,dia:23},{nombre:"Publicidad",monto:25000},{nombre:"IVA",monto:127000,dia:27},{nombre:"Otros gastos",monto:45000}],
 };
 const clavePend = p => `pend|${p.mes}|${p.prov}|${p.monto}`;
 const claveFijo = (mes,n) => `fijo|${mes}|${n}`;
@@ -2152,6 +2153,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
     meses.forEach(m=>(COSTOS_FIJOS_MES[m]||COSTOS_FIJOS).forEach(c=>{ if(!c.dia||c.planilla||sheetPagos.find(x=>x.clave===claveFijo(m,c.nombre))) return; const f=`${m}-${dd(c.dia)}`; if(f>=desde&&f<=lim) out.push([f,c.nombre,c.monto,"fijo"]); }));
     return out.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0); })();
   const vencClave=JSON.stringify(vencLista);
+  // Próximos vencimientos en pantalla (misma ventana que los avisos al celular, con la clave para marcar pagado)
+  const vencPant=(()=>{ const hoy=hoyISO(), dd=n=>String(n).padStart(2,"0"), mas=n=>{const d=new Date(hoy+"T12:00:00");d.setDate(d.getDate()+n);return isoDe(d);}, desde=mas(-40), lim=mas(45), out=[], sinDia=[];
+    PENDIENTES.forEach(p=>{ const K=clavePend(p); if(pagadasK.has(K)) return; const o={K,concepto:p.prov,monto:p.monto,mes:p.mes,tipo:p.tipo}; if(!p.dia){ if(p.mes<=hoy.slice(0,7)) sinDia.push(o); return; } const f=`${p.mes}-${dd(p.dia)}`; if(f>=desde&&f<=lim) out.push({...o,f}); });
+    const sig=new Date(yAct,mIdx+1,1,12), sig2=new Date(yAct,mIdx+2,1,12);
+    [hoy.slice(0,7),isoDe(sig).slice(0,7),isoDe(sig2).slice(0,7)].forEach((m,n)=>(COSTOS_FIJOS_MES[m]||COSTOS_FIJOS).forEach(c=>{ const K=claveFijo(m,c.nombre); if(c.planilla||pagadasK.has(K)) return; const o={K,concepto:c.nombre,monto:c.monto,mes:m,tipo:"fijo"}; if(!c.dia){ if(n<2) sinDia.push(o); return; } const f=`${m}-${dd(c.dia)}`; if(f<=lim) out.push({...o,f}); }));
+    out.sort((x,y)=>x.f<y.f?-1:x.f>y.f?1:0); const d7=mas(7), d15=mas(15);
+    return {hoy,sinDia,grupos:[["Atrasados","dn",out.filter(x=>x.f<hoy)],["Hoy y próximos 7 días","wr",out.filter(x=>x.f>=hoy&&x.f<=d7)],["De 8 a 15 días","up",out.filter(x=>x.f>d7&&x.f<=d15)],["Hasta 45 días","up",out.filter(x=>x.f>d15)]]}; })();
   // saldo día por día hasta fin de mes, separando cómo se cobra cada venta:
   // tarjetas al día hábil siguiente (lo del viernes y sábado, el lunes), efectivo por buzonera al día siguiente (neto de gastos de caja),
   // transferencias el mismo día y crédito ~17 días después. Usa los cierres guardados (tarjetas y crédito que todavía no entraron)
@@ -2607,6 +2615,22 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <div className="grid2" style={{marginTop:6}}><div><div className="ctitle">BROU</div><div style={{fontWeight:700}}>{fmtM(saldoHoy.brou)}</div></div><div><div className="ctitle">Santander</div><div style={{fontWeight:700}}>{fmtM(saldoHoy.sant)}</div></div></div>
                 <details className="nota"><summary>¿Cómo se calcula?</summary><div className="csub" style={{marginTop:6}}>Parte del último saldo guardado ({caja.saldoFecha?caja.saldoFecha.split("-").reverse().join("/"):"—"}) y le suma o resta en su cuenta lo que cargues después: depósitos {fmtM(saldoHoy.dep)}, pagos {fmtM(saldoHoy.pag)} y retiros {fmtM(saldoHoy.ret)}. Lo pagado o retirado desde el efectivo de la caja no cambia los bancos. Al guardar un saldo real nuevo, vuelve a empezar desde ahí.</div></details>
               </div>
+            <div className="sh" id="ir-venc"><span className="st">Próximos vencimientos</span><span className="ss">Tocá uno para marcarlo pagado</span></div>
+            {(()=>{ const TN={prov:"Proveedor",cheque:"Cheque",credito:"Crédito",plazo:"Plazo fijo",sueldo:"Sueldos",fijo:"Fijo"}, tot=L=>L.reduce((t,x)=>t+x.monto,0);
+              const fila=x=><div key={x.K} style={{padding:"10px 0",borderBottom:"1px solid var(--grid)"}}>
+                <div onClick={()=>setPagoEdit({venc:true,clave:x.K,concepto:x.concepto,monto:x.monto,mes:x.mes,fecha:hoyISO()})} style={{display:"flex",gap:10,alignItems:"center",cursor:"pointer"}}>
+                  <span style={{flex:"0 0 80px",whiteSpace:"nowrap",fontWeight:700,color:x.f&&x.f<vencPant.hoy?"var(--accent)":"var(--text2)"}}>{x.f?(x.f===vencPant.hoy?"Hoy":fCorta(x.f)):MESES[Number(x.mes.slice(5))-1]}</span>
+                  <span style={{flex:1,minWidth:0}}><span style={{fontWeight:600}}>{x.concepto}</span><span className="tsm" style={{display:"block"}}>{TN[x.tipo]||""}</span></span>
+                  <span style={{fontWeight:700,whiteSpace:"nowrap"}}>{x.tipo==="fijo"?"~":""}{P$(x.monto)}</span></div>
+                {pagoEdit&&pagoEdit.venc&&pagoEdit.clave===x.K&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
+                  <input type="date" className="finput" style={{maxWidth:160}} value={pagoEdit.fecha} onChange={e=>setPagoEdit(p=>({...p,fecha:e.target.value}))}/>
+                  <input type="number" inputMode="decimal" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
+                  <select className="finput" style={{maxWidth:170}} value={pagoEdit.cuenta||"Santander"} onChange={e=>setPagoEdit(p=>({...p,cuenta:e.target.value}))}>{CUENTAS.map(c=><option key={c}>{c}</option>)}</select>
+                  <button className="btn btn-p" onClick={marcarPago}>✓ Confirmar pago</button><button className="btn btn-s" onClick={()=>setPagoEdit(null)}>Cancelar</button></div>}
+              </div>;
+              return <>{vencPant.grupos.map(([t,cl,L],i)=>L.length?<details key={t} className="card" open={i<2}><summary style={{cursor:"pointer",fontWeight:700}}>{t} ({L.length}) <span className={`delta ${cl}`} style={{marginTop:0,marginLeft:6}}>{P$(tot(L))}</span></summary><div style={{marginTop:6}}>{L.map(fila)}</div></details>:null)}
+                {vencPant.sinDia.length>0&&<details className="card"><summary style={{cursor:"pointer",fontWeight:700}}>Sin día cargado ({vencPant.sinDia.length}) <span className="delta wr" style={{marginTop:0,marginLeft:6}}>{P$(tot(vencPant.sinDia))}</span></summary><div className="tsm" style={{marginTop:6}}>No entran en los avisos al celular hasta que tengan día.</div><div>{vencPant.sinDia.map(fila)}</div></details>}</>;
+            })()}
             <div className="sh"><span className="st">Costos fijos del mes</span><span className="ss">Tocá uno para marcarlo pagado</span></div>
             {(()=>{const d=new Date();const mes=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
               const lista=(COSTOS_FIJOS_MES[mes]||COSTOS_FIJOS).map(c=>{const K=claveFijo(mes,c.nombre);const pg=sheetPagos.find(p=>p.clave===K)||(c.planilla?{monto:c.monto,fecha:"",planilla:true}:null);return {...c,K,pg};});
@@ -2618,7 +2642,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                     <span style={{fontWeight:600,textDecoration:x.pg?"line-through":"none",color:x.pg?"var(--text3)":"var(--text)"}}>{x.pg?"✅":"⬜"} {x.nombre}</span>
                     <span>{x.pg?<span className="tag tg">Pagado {fmtM(x.pg.monto)}{x.pg.planilla?" · según planilla":" · "+x.pg.fecha.split("-").reverse().slice(0,2).join("/")}</span>:<span className="tsm">~{fmtM(x.monto)}</span>}</span>
                   </div>
-                  {pagoEdit&&pagoEdit.clave===K&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
+                  {pagoEdit&&pagoEdit.clave===K&&!pagoEdit.venc&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
                     <input type="date" className="finput" style={{maxWidth:160}} value={pagoEdit.fecha} onChange={e=>setPagoEdit(p=>({...p,fecha:e.target.value}))}/>
                     <input type="number" inputMode="decimal" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
                     <select className="finput" style={{maxWidth:170}} value={pagoEdit.cuenta||"Santander"} onChange={e=>setPagoEdit(p=>({...p,cuenta:e.target.value}))}>{CUENTAS.map(c=><option key={c}>{c}</option>)}</select>
@@ -2656,7 +2680,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <tbody>{enOrden.map(({p,i})=>{const K=clavePend(p);const pg=sheetPagos.find(x=>x.clave===K);if(pg&&!verPagados&&!(pagoEdit&&pagoEdit.clave===K))return null;return <React.Fragment key={i}><tr onClick={()=>{if(pg){if(window.confirm("¿Desmarcar este pago?"))deleteRow("Pagos",pg._i);}else setPagoEdit({clave:K,concepto:p.prov,monto:p.monto,mes:p.mes,fecha:hoyISO()});}} style={{cursor:"pointer",opacity:pg?0.6:1}}><td>{nom(p.mes)}</td><td style={{textDecoration:pg?"line-through":"none"}}>{pg?"✅ ":"⬜ "}{p.prov}</td>
                   <td>{pg?<span className="tag tg">Pagado {pg.fecha.split("-").reverse().slice(0,2).join("/")}</span>:<span className={`tag ${p.tipo==="cheque"?"tr":p.tipo==="prov"?"ty":"tg"}`}>{p.tipo==="prov"?"Proveedor":p.tipo==="cheque"?"Cheque":p.tipo==="plazo"?"Plazo fijo":p.tipo==="sueldo"?"Sueldos":"Crédito"}</span>}</td>
                   <td className="tac">{fmtM(p.monto)}</td></tr>
-                  {pagoEdit&&pagoEdit.clave===K&&<tr><td colSpan={4}>{<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
+                  {pagoEdit&&pagoEdit.clave===K&&!pagoEdit.venc&&<tr><td colSpan={4}>{<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8,alignItems:"center"}}>
                     <input type="date" className="finput" style={{maxWidth:160}} value={pagoEdit.fecha} onChange={e=>setPagoEdit(p=>({...p,fecha:e.target.value}))}/>
                     <input type="number" inputMode="decimal" className="finput" style={{maxWidth:140}} value={pagoEdit.monto} onChange={e=>setPagoEdit(p=>({...p,monto:e.target.value}))}/>
                     <select className="finput" style={{maxWidth:170}} value={pagoEdit.cuenta||"Santander"} onChange={e=>setPagoEdit(p=>({...p,cuenta:e.target.value}))}>{CUENTAS.map(c=><option key={c}>{c}</option>)}</select>
