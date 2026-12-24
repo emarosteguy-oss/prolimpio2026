@@ -607,8 +607,30 @@ const DEUDA_PAGOS = {
 };
 
 // ── Deudas pendientes según colores de la planilla (amarillo/rosado = proveedor sin pagar, violeta = cheque SUBATIR) ──
-const PENDIENTES_FECHA = "24/11/2026";
+const PENDIENTES_FECHA = "23/12/2026";
 const PENDIENTES = [
+  // planilla 23/12/2026
+  {mes:"2026-12",prov:"Clausil",monto:17514,dia:23,tipo:"prov"},
+  {mes:"2026-12",prov:"Emilio Benzo",monto:10261,dia:24,tipo:"prov"},
+  {mes:"2026-12",prov:"Solsire",monto:17010,dia:26,tipo:"prov"},
+  {mes:"2026-12",prov:"Parque Trébol",monto:23026,dia:27,tipo:"prov"},
+  {mes:"2026-12",prov:"Solsire (154 USD)",monto:6237,dia:28,tipo:"prov"},
+  {mes:"2027-01",prov:"Atersa",monto:27182,dia:8,tipo:"prov"},
+  {mes:"2027-01",prov:"San Francisco",monto:76277,dia:11,tipo:"prov"},
+  {mes:"2027-01",prov:"Norte Sur",monto:8323,dia:12,tipo:"prov"},
+  {mes:"2027-01",prov:"Pedro Merla",monto:36325,dia:14,tipo:"prov"},
+  {mes:"2027-01",prov:"Jaspe",monto:28316,dia:15,tipo:"prov"},
+  {mes:"2027-01",prov:"Cuota Candela (468 USD)",monto:19619,dia:16,tipo:"credito"},
+  {mes:"2027-01",prov:"SUBATIR (cheque 24/01)",monto:211926,dia:24,tipo:"cheque"},
+  {mes:"2027-01",prov:"Solsire (154 USD)",monto:6314,dia:25,tipo:"prov"},
+  {mes:"2027-01",prov:"Solsire",monto:30724,dia:26,tipo:"prov"},
+  {mes:"2027-01",prov:"Bettasul",monto:2196,dia:28,tipo:"prov"},
+  {mes:"2027-01",prov:"SUBATIR (llegó 16/12)",monto:160686,dia:30,tipo:"cheque"},
+  {mes:"2027-02",prov:"Jupiter",monto:29508,dia:2,tipo:"prov"},
+  {mes:"2027-02",prov:"Andrés Bauer (262 + 983 USD)",monto:51045,dia:3,tipo:"prov"},
+  {mes:"2027-02",prov:"Estuario Platino",monto:87939,dia:7,tipo:"prov"},
+  {mes:"2027-02",prov:"SUBATIR (planilla 23/12)",monto:183886,dia:8,tipo:"cheque"},
+  {mes:"2027-02",prov:"Cuota Candela (468 USD)",monto:19619,dia:16,tipo:"credito"},
   {mes:"2026-10",prov:"SUBATIR (llegó 26/08)",monto:143420,dia:15,tipo:"cheque"}, // la planilla decía 149.960; el cheque real fue 143.420 (cobrado 16/10)
   {mes:"2026-10",prov:"Cuota Candela (468 USD)",monto:19617,dia:16,tipo:"credito"},
   {mes:"2026-10",prov:"Solsire Sal (210 USD)",monto:8505,dia:18,tipo:"prov"},
@@ -659,7 +681,7 @@ const PENDIENTES = [
   {mes:"2026-12",prov:"Jaspe",monto:18621,dia:12,tipo:"prov"},
   {mes:"2026-12",prov:"Unimed",monto:14076,dia:14,tipo:"prov"},
   {mes:"2026-12",prov:"SUBATIR",monto:172508,dia:15,tipo:"cheque"},
-  {mes:"2026-12",prov:"Pontyn",monto:68417,dia:29,tipo:"prov"},
+  {mes:"2026-12",prov:"Pontyn",monto:65687,dia:29,tipo:"prov"},
   {mes:"2026-12",prov:"Estuario Platino",monto:63310,dia:10,tipo:"prov"},
   {mes:"2026-12",prov:"Cuota Candela (468 USD)",monto:19619,dia:16,tipo:"credito"},
   {mes:"2026-12",prov:"Bettasul",monto:3726,dia:19,tipo:"prov"},
@@ -673,7 +695,7 @@ const PENDIENTES = [
   {mes:"2027-01",prov:"Enjoy vía SUBATIR — cheque 20/01 (2/3)",monto:95819,dia:20,tipo:"cheque"},
   {mes:"2027-01",prov:"Intex vía SUBATIR — cheque 30/01 (2/3)",monto:127780,dia:30,tipo:"cheque"},
   {mes:"2027-01",prov:"SUBATIR (planilla 25/11)",monto:158881,dia:9,tipo:"cheque"},
-  {mes:"2027-01",prov:"UNIMED (planilla 25/11)",monto:62074,tipo:"prov"},
+  {mes:"2027-01",prov:"UNIMED (planilla 25/11)",monto:62074,dia:18,tipo:"prov"},
   {mes:"2027-03",prov:"Plazo fijo (corrido de diciembre)",monto:313000,dia:20,tipo:"plazo"},
   {mes:"2027-02",prov:"Enjoy vía SUBATIR — cheque 20/02 (3/3)",monto:95819,dia:20,tipo:"cheque"},
   {mes:"2027-02",prov:"Intex vía SUBATIR — cheque 28/02 (3/3)",monto:127780,dia:28,tipo:"cheque"}
@@ -733,7 +755,7 @@ const COSTOS_FIJOS = [
 const COSTOS_FIJOS_MES = {
   "2026-10":[{nombre:"Alquiler",monto:62448,planilla:true},{nombre:"Luz",monto:11544},{nombre:"Sueldos",monto:140460,planilla:true},{nombre:"BPS (pagado 13/10, BROU)",monto:76051,planilla:true},{nombre:"Publicidad",monto:25000},{nombre:"IVA (DGI)",monto:117075},{nombre:"Contador (pagado 13/10, BROU)",monto:9000,planilla:true},{nombre:"Otros gastos (sin contador)",monto:36000},{nombre:"Correcaminata (pagada 02/10)",monto:10000,planilla:true},{nombre:"Correcaminata (pagada 20/10, efectivo de caja)",monto:5000,planilla:true}],
   "2026-11":[{nombre:"Sueldos de octubre",monto:128382,dia:6},{nombre:"Alquiler",monto:65370,dia:10},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Publicidad",monto:25000,dia:15},{nombre:"BPS",monto:72368,dia:20},{nombre:"IVA (DGI)",monto:23205,dia:20},{nombre:"Bomberos",monto:16000,dia:20},{nombre:"Otros gastos",monto:45000}], // planilla 16/11: BPS 73.000 (empleados 201.382), Bomberos 16.000. Planilla 04/11: sueldos 128.382 (Karen 41.599, Natalia 31.063, Valentina 27.532, Lucas 28.188), BPS 75.000 (empleados 203.382), IVA 110.000. Antes: sueldos ~125.000 (los paga el 6); BPS ~70–75.000 y IVA ~100.000 cerca del 20 (dato de Esteban; la planilla decía 95.000 y 120.000); los gastos de caja van en "Otros"
-  "2026-12":[{nombre:"Alquiler",monto:62448},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Sueldos y BPS (con aguinaldo)",monto:287437,dia:23},{nombre:"Publicidad",monto:25000},{nombre:"IVA",monto:110000,dia:27},{nombre:"Otros gastos",monto:45000}],
+  "2026-12":[{nombre:"Alquiler",monto:62448},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Sueldos y BPS (con aguinaldo)",monto:287437,dia:23},{nombre:"Publicidad",monto:25000},{nombre:"IVA",monto:127000,dia:27},{nombre:"Otros gastos",monto:45000}],
 };
 const clavePend = p => `pend|${p.mes}|${p.prov}|${p.monto}`;
 const claveFijo = (mes,n) => `fijo|${mes}|${n}`;
