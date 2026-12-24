@@ -194,6 +194,10 @@ const VENTAS_DIA_PLANILLA = [
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
 const RETIROS_CLAUDE = [
+  {fecha:"2026-12-23",monto:6500,tipo:"Personal",cuenta:"BROU",ts:"2026-12-23T17:00:00.000Z",obs:"TRF. E-BROU OTROS 23/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-23",monto:5500,tipo:"Personal",cuenta:"BROU",ts:"2026-12-23T17:00:00.000Z",obs:"TRF. E-BROU OTROS 23/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-22",monto:7500,tipo:"Personal",cuenta:"BROU",ts:"2026-12-22T17:00:00.000Z",obs:"TRF. E-BROU OTROS 22/12 (confirmado por Esteban como retiro personal)"},
+  {fecha:"2026-12-22",monto:3222,tipo:"Personal",cuenta:"BROU",ts:"2026-12-22T17:00:00.000Z",obs:"PAGO SERVICIOS BPS 22/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-14",monto:79,tipo:"Personal",cuenta:"BROU",ts:"2026-12-14T17:00:00.000Z",obs:"PAGO SERVICIOS ANTEL-Celular 14/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-14",monto:1203,tipo:"Personal",cuenta:"BROU",ts:"2026-12-14T17:00:00.000Z",obs:"PAGO SERVICIOS ANTEL 14/12 (confirmado por Esteban como retiro personal)"},
   {fecha:"2026-12-14",monto:900,tipo:"Personal",cuenta:"BROU",ts:"2026-12-14T17:00:00.000Z",obs:"TRF. E-BROU OTROS 14/12 (confirmado por Esteban como retiro personal)"},
@@ -273,6 +277,9 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-23",clave:"pend|2026-12|Crédito Santander|53350",concepto:"Crédito Santander (cuota préstamo)",monto:53347.40,mes:"2026-12",ts:"2026-12-23T12:00:00.000Z",cuenta:"Santander",obs:"COBRO CUOTA PRESTAMO 23/12 (captura 24/12), confirmado por Esteban; ya incluido en el saldo del 24/12"},
+  {fecha:"2026-12-16",clave:"pend|2026-12|Cuota Candela (468 USD)|19619",concepto:"Cuota Candela (468 USD)",monto:19619,mes:"2026-12",ts:"2026-12-16T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); fecha según vencimiento de la planilla, cuenta no confirmada"},
+  {fecha:"2026-12-09",clave:"pend|2026-12|SUBATIR|160592",concepto:"SUBATIR cheque clearing 09/12",monto:160592,mes:"2026-12",ts:"2026-12-09T12:00:00.000Z",cuenta:"Santander",obs:"cheque clearing 09/12, confirmado por Esteban como pagado (24/12)"},
   {fecha:"2026-12-21",clave:"pend|2026-12|Bettasul|3726",concepto:"Bettasul",monto:3726,mes:"2026-12",ts:"2026-12-21T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (movimiento del 21/12); ya incluido en el saldo de referencia del 21/12"},
   {fecha:"2026-12-20",clave:"pend|2026-12|Enjoy vía SUBATIR — cheque 20/12 (1/3 de $287.456)|95819",concepto:"Enjoy vía SUBATIR — cheque 20/12",monto:95819,mes:"2026-12",ts:"2026-12-20T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (planilla 23/12, verde); ya incluido en el saldo de referencia del 21/12"},
   {fecha:"2026-12-23",clave:"pend|2026-12|SUBATIR|149163",concepto:"SUBATIR cheque clearing 23/12",monto:149163,mes:"2026-12",ts:"2026-12-23T12:00:00.000Z",cuenta:"Santander",obs:"DEBITO POR CHEQUE CLEARING 23/12 (captura Santander 24/12); ya incluido en el saldo de referencia del 24/12"},
