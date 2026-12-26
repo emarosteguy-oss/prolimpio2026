@@ -285,6 +285,7 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-26",clave:"fijo|2026-12|IVA",concepto:"DGI (IVA, IRAE y Patrimonio)",monto:137033,mes:"2026-12",ts:"2026-12-26T20:04:00.000Z",cuenta:"Santander",obs:"pagado desde Santander, informado por Esteban el 26/12; monto según boleto DGI"},
   {fecha:"2026-12-26",clave:"fijo|2026-12|Publicidad (Durazno TV)",concepto:"Publicidad (Durazno TV, Fredy)",monto:11500,mes:"2026-12",ts:"2026-12-26T14:51:00.000Z",cuenta:"Efectivo",obs:"pagado con la caja del local (cierre 26/12); parte de los 25.000 de publicidad, confirmado por Esteban"},
   {fecha:"2026-12-26",clave:"pend|2026-12|Emilio Benzo|10261",concepto:"Emilio Benzo",monto:10261,mes:"2026-12",ts:"2026-12-26T19:53:00.000Z",cuenta:"BROU",obs:"verde en la planilla del 26/12; salió de BROU (confirmado por Esteban), NO está en el saldo del 26/12 01:01 (los movimientos de ambos bancos cierran sin él), por eso se resta"},
   {fecha:"2026-12-26",clave:"pend|2026-12|Parque Trébol|23026",concepto:"Parque Trébol",monto:23026,mes:"2026-12",ts:"2026-12-26T19:53:00.000Z",cuenta:"BROU",obs:"verde en la planilla del 26/12; salió de BROU (confirmado por Esteban), NO está en el saldo del 26/12 01:01 (los movimientos de ambos bancos cierran sin él), por eso se resta"},
@@ -372,6 +373,10 @@ const PAGOS_CLAUDE = [
   {fecha:"2026-10-16",clave:"pend|2026-10|SUBATIR (llegó 26/08)|143420",concepto:"SUBATIR (llegó 26/08)",monto:143420,mes:"2026-10",ts:"2026-10-16T13:00:00.000Z",cuenta:"Santander"},
 ];
 // Acreditaciones de tarjetas vistas en las capturas de los bancos (se suman a la hoja Depositos si no están)
+// Pases entre cuentas propias: mueven el saldo de cada banco pero no el neto, y no cuentan como cobro ni como pago
+const TRASPASOS_CLAUDE = [
+  {fecha:"2026-12-26",monto:21776,de:"BROU",a:"Santander",ts:"2026-12-26T20:04:00.000Z",obs:"informado por Esteban"},
+];
 const DEPOSITOS_CLAUDE = [
   {fecha:"2026-12-04",tipo:"Tarjetas",cuenta:"Santander",monto:60000,ts:"2026-12-04T12:00:00.000Z",obs:"Abono de tarjetas de la venta del 03/12 (dato de Esteban, casi 60.000; entra hoy)"},
   {fecha:"2026-10-14",tipo:"Tarjetas",cuenta:"Santander",monto:30364,obs:"Abono pago a proveedores (captura)"},
@@ -2198,12 +2203,13 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
     const cta=x=>{const c=String(x.cuenta||x.cta||"").toLowerCase(); return c.startsWith("brou")?"brou":c.startsWith("efectivo")?"efectivo":c.startsWith("otro")?"otro":"sant";};
     const depsSaldo=[...sheetDepositos,...DEPOSITOS_CLAUDE.filter(c=>!sheetDepositos.some(d=>Math.abs(Number(d.monto)-c.monto)<=1&&String(d.fecha).slice(0,10)===c.fecha))];
     const movs=[...depsSaldo.filter(posterior).map(d=>({m:+d.monto||0,c:cta(d)})),...sheetCierres2.filter(c=>c.deposito&&posterior(c)).map(c=>({m:+c.deposito||0,c:"sant"})),
-      ...sheetPagos.filter(posterior).map(p=>({m:-(+p.monto||0),c:cta(p),pago:true})),...sheetRetiros.filter(r=>r.ts?posterior(r):r.fecha>desde).map(r=>({m:-(Number(r.monto)||0),c:cta(r),ret:true}))];
+      ...sheetPagos.filter(posterior).map(p=>({m:-(+p.monto||0),c:cta(p),pago:true})),...sheetRetiros.filter(r=>r.ts?posterior(r):r.fecha>desde).map(r=>({m:-(Number(r.monto)||0),c:cta(r),ret:true})),
+      ...TRASPASOS_CLAUDE.filter(posterior).flatMap(t=>[{m:-t.monto,c:cta({cuenta:t.de}),trf:true},{m:t.monto,c:cta({cuenta:t.a}),trf:true}])];
     const suma=f=>movs.filter(f).reduce((s,x)=>s+x.m,0);
     const brou=(+caja.brou||0)+suma(x=>x.c==="brou"), sant=(+caja.santUyu||0)+suma(x=>x.c==="sant"), usd=(+caja.santUsd||0)*(+caja.tc||0);
-    const dep=suma(x=>x.m>0&&(x.c==="sant"||x.c==="brou")), pag=-suma(x=>x.pago&&(x.c==="sant"||x.c==="brou")), ret=-suma(x=>x.ret&&(x.c==="sant"||x.c==="brou"));
+    const dep=suma(x=>x.m>0&&!x.trf&&(x.c==="sant"||x.c==="brou")), pag=-suma(x=>x.pago&&(x.c==="sant"||x.c==="brou")), ret=-suma(x=>x.ret&&(x.c==="sant"||x.c==="brou"));
     const pagTodos=-suma(x=>x.pago), retTodos=-suma(x=>x.ret), fueraBanco=-suma(x=>(x.pago||x.ret)&&x.c==="efectivo");
-    return {brou,sant,dep,pag,ret,pagTodos,retTodos,fueraBanco,depTodos:suma(x=>x.m>0),est:brou+sant+usd,hay:movs.length>0};})();
+    return {brou,sant,dep,pag,ret,pagTodos,retTodos,fueraBanco,depTodos:suma(x=>x.m>0&&!x.trf),est:brou+sant+usd,hay:movs.length>0};})();
   // la proyección arranca del saldo estimado de hoy y descuenta del mes lo ya cobrado, pagado y retirado después del último saldo
   const cajaProy={...caja,saldo:saldoHoy.est-saldoHoy.fueraBanco,depExtra:saldoHoy.depTodos,pagExtra:saldoHoy.pagTodos,retExtra:saldoHoy.retTodos};
   let proy=proyectarCaja(cajaProy);
