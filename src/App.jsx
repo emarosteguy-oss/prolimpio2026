@@ -850,8 +850,8 @@ const arreglarErp = n => { const g=k=>nC(n[k]);
 // completa lo que se deduce sin leer: aperturas = lo que quedó el cierre anterior; salida del POS por el saldo del sistema; ventas ERP por el saldo impreso
 const cierreAnterior = (lista, fecha) => [...(lista||[])].filter(c=>c.fecha&&c.fecha<fecha).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]||null;
 const completarCierre = (n, previo) => { const g=k=>nC(n[k]);
-  if(previo){ if(g("aperturaErp")==null&&previo.saldoErp!=null) n.aperturaErp=String(previo.saldoErp);
-    const finPrev=previo.efectivoContado!=null?previo.efectivoContado:previo.saldoSistema; if(g("aperturaPos")==null&&finPrev!=null) n.aperturaPos=String(finPrev); }
+  if(previo){ if(g("aperturaErp")==null&&previo.saldoErp!=null){ n.aperturaErp=String(previo.saldoErp); n.autoAp={...(n.autoAp||{}),erp:n.aperturaErp}; }
+    const finPrev=previo.efectivoContado!=null?previo.efectivoContado:previo.saldoSistema; if(g("aperturaPos")==null&&finPrev!=null){ n.aperturaPos=String(finPrev); n.autoAp={...(n.autoAp||{}),pos:n.aperturaPos}; } }
   if(g("salidaPos")==null&&g("aperturaPos")!=null&&g("efectivoPos")!=null&&g("saldoSistema")!=null){ const s=g("aperturaPos")+g("efectivoPos")-g("saldoSistema"); if(s>=0) n.salidaPos=String(Math.round(s)); }
   if(g("ventasErp")==null&&["aperturaErp","salidaPos","saldoErp"].every(k=>g(k)!=null)){ const c=g("saldoErp")-g("aperturaErp")-g("salidaPos")+(g("gastosEf")||0)+(g("deposito")||0); if(c>=0) n.ventasErp=String(Math.round(c)); }
   return n; };
@@ -891,6 +891,18 @@ const chequearCierre = (c) => {
 };
 // Controles que no cuadran de un cierre ya guardado (sin el control de fecha, que solo sirve al cargarlo)
 const noCuadra = c => chequearCierre(c).filter(x=>!x.ok&&!x.campos.includes("fecha"));
+// Control entre días: con cuánto abre cada caja contra con cuánto cerró el último cierre. Solo compara si no falta un cierre en el medio
+// (los domingos y los días cerrados no cuentan). Si la apertura no se leyó y se completó sola, avisa que falta mirarla en el papel.
+const chequearContinuidad = (c, lista) => {
+  if(!c||!c.fecha) return []; const p=cierreAnterior(lista,c.fecha); if(!p) return [];
+  const apPos=nC(c.aperturaPos), apErp=nC(c.aperturaErp); if(apPos==null&&apErp==null) return [];
+  for(let d=new Date(p.fecha+"T12:00:00"),k=0;k<40;k++){ d.setDate(d.getDate()+1); const f=isoDe(d); if(f>=c.fecha) break; if(d.getDay()!==0&&!LOCAL_CERRADO.has(f)) return []; }
+  const cont=nC(p.efectivoContado), finPos=cont??nC(p.saldoSistema), R=[], pes=n=>"$"+fmt(Math.abs(n));
+  const cmp=(caja,k,ap,fin,tol,auto)=>{ if(ap==null||fin==null) return; const dif=Math.round(ap-fin), dia=fCorta(p.fecha);
+    if(auto!=null&&nC(auto)===ap){ R.push({ok:true,auto:true,txt:`Apertura ${caja}: no se leyó en la foto, se tomó del cierre del ${dia}. Comparala con el papel`,campos:[k]}); return; }
+    const ok=Math.abs(dif)<=tol; R.push({ok,caja,dif,ap,fin,prev:p.fecha,campos:[k],txt:ok?`La apertura ${caja} coincide con el cierre del ${dia}`:`La apertura ${caja} (${pes(ap)}) no coincide con el cierre del ${dia} (${pes(fin)}): ${dif<0?"faltan":"sobran"} ${pes(dif)}`}); };
+  cmp("del POS","aperturaPos",apPos,finPos,cont!=null?1:50,c.autoAp?.pos); cmp("del ERP","aperturaErp",apErp,nC(p.saldoErp),1,c.autoAp?.erp);
+  return R; };
 const AVISO_NO_CUADRA = "⚠️ NO CUADRA";
 const difCierre = c => { const d=nC(c.diferencia); if(d!=null) return d; const a=nC(c.efectivoContado),b=nC(c.saldoSistema); return a!=null&&b!=null?a-b:null; };
 const reducirFoto = (file) => new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=rej; fr.onload=()=>{ const img=new Image(); img.onerror=rej; img.onload=()=>{
@@ -1865,7 +1877,7 @@ export default function App(){
     if(!r.ok){showToast("No pude leer la foto: completá a mano","er");setLeido({error:r.error,errores:r.errores,fuente:r.fuente});return;}
     const d=r.datos; const n={...cjF};
     CIERRE_CAMPOS.forEach(([k])=>{ if(d[k]!=null&&!isNaN(Number(d[k]))) n[k]=String(Math.abs(Number(d[k]))*(k==="diferencia"&&Number(d[k])<0?-1:1)); });
-    if(d.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) n.fecha=fechaCierreOk(d.fecha); arreglarErp(n); completarCierre(n,cierreAnterior(sheetCierres2,n.fecha));
+    if(d.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) n.fecha=fechaCierreOk(d.fecha); arreglarErp(n); n.autoAp=d.autoAp||null; completarCierre(n,cierreAnterior(sheetCierres2,n.fecha));
     n.obs=`Leído con ${String(r.modelo||"").replace(":free","")}`;
     if(d.credito!=null&&!isNaN(Number(d.credito))&&Number(d.credito)>0&&!nC(n.credito)) n.credito=String(Math.abs(Number(d.credito)));
     if(d.cajero) n.cajero=cajeraConocida(d.cajero);
@@ -1896,7 +1908,8 @@ export default function App(){
     const cf={...cjF}; { const c=cf; completarCierre(c,cierreAnterior(sheetCierres2,c.fecha)); if(!leido?.modelo&&!/Leído con|a mano/.test(c.obs||"")) c.obs=["Cargado a mano",c.obs].filter(Boolean).join(" | ");
       if(nC(c.saldoErp)==null&&!window.confirm("Falta el Saldo de la hoja del ERP (el último «Saldo» de la sección Efectivo). ¿Guardar igual?")) { setCjF(c); return; }
       if(JSON.stringify(c)!==JSON.stringify(cjF)) setCjF(c); }
-    const malos=chequearCierre(cf).filter(x=>!x.ok);
+    const cont=chequearContinuidad(cf,sheetCierres2), malos=[...chequearCierre(cf),...cont].filter(x=>!x.ok);
+    const apAuto=cont.filter(x=>x.auto).length; if(apAuto&&!/Apertura tomada del cierre anterior/.test(cf.obs||"")) cf.obs=[cf.obs,"Apertura tomada del cierre anterior (no se leyó)"].filter(Boolean).join(" | ");
     if(malos.length&&!window.confirm(`Hay ${malos.length} control(es) que no cierran. ¿Guardar igual?`)) return;
     const sid=sidCierres||SHEET_ID;
     GUARDANDO_CIERRE=true; setTimeout(()=>{GUARDANDO_CIERRE=false;},20000);
@@ -2454,7 +2467,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <div style={{display:"flex",gap:18,flexWrap:"wrap",marginTop:6,fontSize:"1rem"}}><span>Venta POS <b>{fmtM(u.ventaPos||0)}</b></span>{u.credito?<span>Crédito <b>{fmtM(u.credito)}</b></span>:null}{u.transferencia?<span>Transf. <b>{fmtM(u.transferencia)}</b></span>:null}{u.deposito?<span>Depósito <b>{fmtM(u.deposito)}</b></span>:null}<span style={{color:c,fontWeight:700}}>Diferencia {d==null?"—":`${d>0?"+":""}${d}`}</span></div>
               <div className="tsm" style={{marginTop:6}}>Se actualiza sola cada 3 minutos{actCierres?` · última: ${actCierres}`:""}</div></div>;})()}
           {(()=>{
-            const chq=chequearCierre(cjF); const malos=new Set(chq.filter(x=>!x.ok).flatMap(x=>x.campos));
+            const chq=[...chequearCierre(cjF),...chequearContinuidad(cjF,sheetCierres2)]; const malos=new Set(chq.filter(x=>!x.ok).flatMap(x=>x.campos));
             const set=k=>e=>setCjF(p=>({...p,[k]:e.target.value}));
             const campo=(k,l,extra={})=><div className="fl" key={k}><label className="flabel">{l}</label><input type="number" inputMode="decimal" className="finput" value={cjF[k]} onChange={set(k)} style={malos.has(k)?{background:"#FEF3C7",borderColor:"#B45309"}:(extra.destacar?{background:"#FFF3E6",borderColor:"#E84400",borderWidth:2}:{})}/></div>;
             const ord=[...sheetCierres2].sort((a,b)=>a.fecha<b.fecha?1:-1);
@@ -2522,14 +2535,21 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                   <div className="fl"><label className="flabel">Detalle de gastos</label><input type="text" className="finput" value={cjF.gastosDetalle} onChange={set("gastosDetalle")} placeholder="ej: techo 12000, adelanto 1000"/></div>
                   <div className="fl"><label className="flabel">Observación</label><input type="text" className="finput" value={cjF.obs} onChange={set("obs")}/></div>
                 </div></details>
-              {chq.length>0&&<div style={{marginTop:12}}>{chq.map((x,i)=><div key={i} style={{fontSize:".95rem",padding:"4px 0",color:x.ok?"#14532D":"#92400E"}}>{x.ok?"✅":"⚠️"} {x.txt}</div>)}</div>}
+              {chq.length>0&&<div style={{marginTop:12}}>{chq.map((x,i)=><div key={i} style={{fontSize:".95rem",padding:"4px 0",color:x.ok?"#14532D":"#92400E"}}>{x.auto?"👀":x.ok?"✅":"⚠️"} {x.txt}</div>)}</div>}
               <button className="btn btn-p" style={{marginTop:14,width:"100%",fontSize:"1.1rem",padding:"14px"}} onClick={guardarCierre2}>💾 Guardar cierre</button>
             </div>
 
             {!modoCaja&&ord.length>0&&<div className="card tw"><table><thead><tr><th>Día</th><th>Cajera</th><th>Venta POS</th><th>Crédito</th><th>Transf.</th><th>Depósito</th><th>Dif.</th><th></th></tr></thead>
               <tbody>{ord.slice(0,15).map(c=>{const d=difCierre(c);return <tr key={c._i}><td style={{fontWeight:600}}>{fCorta(c.fecha)}</td><td>{c.cajero||"—"}</td><td>{fmtM(c.ventaPos||0)}</td><td>{c.credito?fmtM(c.credito):"—"}</td><td>{c.transferencia?fmtM(c.transferencia):"—"}</td><td>{c.deposito?fmtM(c.deposito):"—"}</td>
-                <td>{d!=null?<span className={`tag ${Math.abs(d)<=50?"tg":Math.abs(d)<=300?"ty":"tr"}`}>{d>0?"+":""}{d}</span>:"—"}{(()=>{const m=noCuadra(c);return m.length?<span className="tag ty" style={{marginLeft:4,cursor:"help"}} title={m.map(x=>x.txt).join("\n")} onClick={()=>showToast("No cuadra: "+m.map(x=>x.txt).join("; "))}>no cuadra</span>:null;})()}</td>
+                <td>{d!=null?<span className={`tag ${Math.abs(d)<=50?"tg":Math.abs(d)<=300?"ty":"tr"}`}>{d>0?"+":""}{d}</span>:"—"}{(()=>{const m=[...noCuadra(c),...chequearContinuidad(c,sheetCierres2).filter(x=>!x.ok)];return m.length?<span className="tag ty" style={{marginLeft:4,cursor:"help"}} title={m.map(x=>x.txt).join("\n")} onClick={()=>showToast("No cuadra: "+m.map(x=>x.txt).join("; "))}>no cuadra</span>:null;})()}</td>
                 <td style={{whiteSpace:"nowrap"}}><button onClick={()=>verFoto(c)} title="Ver la foto del cierre" style={{background:"var(--hover)",border:"1px solid var(--border)",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.85rem",marginRight:4}}>📷</button><button onClick={()=>borrarCierre2(c._i)} style={{background:"rgba(232,68,0,0.12)",border:"none",color:"#C2410C",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontSize:"0.85rem"}}>✕</button></td></tr>;})}</tbody></table></div>}
+          {!modoCaja&&(()=>{ // aperturas que no coinciden con el cierre anterior (últimos 45 días)
+            const desde=isoDe(new Date(Date.now()-45*864e5));
+            const L=sheetCierres2.filter(c=>c.fecha>=desde).flatMap(c=>chequearContinuidad(c,sheetCierres2).map(x=>({...x,fecha:c.fecha}))), mal=L.filter(x=>!x.ok).sort((a,b)=>a.fecha<b.fecha?1:-1);
+            if(!L.length) return null;
+            return <div className="card" style={{borderLeft:`5px solid ${mal.length?"#B45309":"#16A34A"}`}}><div className="ctitle">Apertura contra cierre anterior</div>
+              {mal.length?<div className="tw"><table className="tcomp"><thead><tr><th>Día</th><th>Caja</th><th>Cerró</th><th>Abrió</th><th>Dif.</th></tr></thead><tbody>{mal.slice(0,10).map(x=><tr key={x.fecha+x.caja}><td style={{fontWeight:600,whiteSpace:"nowrap"}}>{fCorta(x.fecha)}</td><td>{x.caja.replace("del ","")}</td><td>{fmt(x.fin)}</td><td>{fmt(x.ap)}</td><td><span className="tag ty">{x.dif>0?"+":""}{P$(x.dif)}</span></td></tr>)}</tbody></table></div>:<div className="csub">✓ En los últimos 45 días todas las aperturas coinciden con el cierre anterior.</div>}
+              {mal.length>0&&<div className="tsm" style={{marginTop:6}}>Mirá primero la foto del cierre: muchas veces es un número mal leído o cargado, no plata que falte.</div>}</div>;})()}
           {!modoCaja&&(()=>{ // cierres que no coinciden con la venta del día en la planilla de ventas
             const pl={}; VENTAS_DIA_PLANILLA.forEach(v=>{pl[v.fecha]=Number(v.monto)||0;}); sheetVentas.forEach(v=>{ if(v.fecha&&Number(v.monto)>0&&pl[v.fecha]==null) pl[v.fecha]=Number(v.monto); });
             const desde=isoDe(new Date(Date.now()-45*864e5));
