@@ -1492,6 +1492,59 @@ function AvisosCelular({token,sid}){
   </div>;
 }
 
+// ── MANTENIMIENTO (26/12/2026) ──────────────────────────────────────────────
+// Plan del local y la camioneta. Los puntos de abajo salen de los ejemplos de la charla de SUBATIR; todo lo demás queda en la hoja "Mantenimiento"
+// como registro: "plan" (alta o cambio de frecuencia), "hecho" (se hizo tal día), "km" (kilometraje actual) y "baja" (se saca de la lista).
+const MANT_BASE=[{item:"Caños y desagües del techo",meses:3},{item:"Filtros del aire acondicionado",meses:3},{item:"Extintores",meses:12},{item:"Pintura del local",meses:24},{item:"Camioneta: service",km:10000}];
+const HEAD_MANT=["Item","Accion","Fecha","Cada meses","Cada km","Km","Nota","Timestamp"];
+const isoMant=x=>{const t=String(x||"").trim(), m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:t.slice(0,10);};
+const planMant=(filas)=>{ const M={}, hoy=hoyISO(); MANT_BASE.forEach(b=>{M[b.item]={...b};}); let kmAct=null;
+  [...filas].sort((a,b)=>(a.ts||"")<(b.ts||"")?-1:1).forEach(f=>{
+    if(f.km&&(kmAct==null||f.km>kmAct)) kmAct=f.km;
+    if(f.accion==="km") return; if(f.accion==="baja"){ delete M[f.item]; return; }
+    const o=M[f.item]=M[f.item]||{item:f.item};
+    if(f.accion==="plan"){ o.meses=f.meses||null; o.km=f.cadaKm||null; }
+    if(f.accion==="hecho"&&(!o.ult||f.fecha>=o.ult)){ o.ult=f.fecha; o.kmUlt=f.km||null; o.nota=f.nota||""; } });
+  const finMes=(()=>{const d=new Date(hoy+"T12:00:00"); return isoDe(new Date(d.getFullYear(),d.getMonth()+1,0,12));})();
+  const L=Object.values(M).map(o=>{ let est="sin", prox=null, falta=null;
+    if(o.ult){ est="ok";
+      if(o.meses){ const d=new Date(o.ult+"T12:00:00"), dia=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+o.meses); d.setDate(Math.min(dia,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); prox=isoDe(d); est=prox<hoy?"venc":prox<=finMes?"mes":"ok"; }
+      if(o.km){ if(o.kmUlt&&kmAct){ falta=o.kmUlt+o.km-kmAct; est=falta<=0?"venc":falta<=1000&&est!=="venc"?"mes":est; } else if(!o.meses) est="sin"; } }
+    return {...o,est,prox,falta}; });
+  const ord={venc:0,mes:1,sin:2,ok:3}; L.sort((a,b)=>ord[a.est]-ord[b.est]||((a.prox||"9")<(b.prox||"9")?-1:1));
+  return {L,kmAct}; };
+const Mantenimiento=({filas,guardar})=>{ const [ed,setEd]=useState(null), [km,setKm]=useState(""), [nv,setNv]=useState({item:"",meses:"",km:""}), [oc,setOc]=useState(false);
+  const {L,kmAct}=planMant(filas), num=x=>Math.round(Number(x))||0, dma=f=>f.split("-").reverse().join("/");
+  const reg=async(o,msg)=>{ if(oc) return false; setOc(true); const ok=await guardar([o.item||"",o.accion,o.fecha||hoyISO(),String(o.meses||""),String(o.cadaKm||""),String(o.km||""),o.nota||""],msg); setOc(false); return ok; };
+  const freq=o=>[o.meses?(o.meses%12===0?(o.meses===12?"Una vez al año":`Cada ${o.meses/12} años`):o.meses===1?"Todos los meses":`Cada ${o.meses} meses`):"",o.km?`Cada ${fmt(o.km)} km`:""].filter(Boolean).join(" o ");
+  const G=[["venc","Vencido","dn"],["mes","Toca ahora","wr"],["sin","Falta cargar la última vez","wr"],["ok","Al día","up"]];
+  const abrir=(o,modo)=>setEd({modo,item:o.item,fecha:hoyISO(),km:"",nota:"",meses:o.meses||"",cadaKm:o.km||"",usaKm:!!o.km});
+  const confirmar=async()=>{ let ok;
+    if(ed.modo==="hecho"){ if(!ed.fecha||ed.fecha>hoyISO()){window.alert("Revisá la fecha: no puede ser posterior a hoy");return;} if(ed.usaKm&&!num(ed.km)){window.alert("Poné los kilómetros que tenía la camioneta");return;}
+      ok=await reg({item:ed.item,accion:"hecho",fecha:ed.fecha,km:num(ed.km),nota:ed.nota},"✓ Registrado"); }
+    else { if(!num(ed.meses)&&!num(ed.cadaKm)){window.alert("Poné cada cuántos meses o cada cuántos km");return;} ok=await reg({item:ed.item,accion:"plan",meses:num(ed.meses),cadaKm:num(ed.cadaKm)},"✓ Frecuencia guardada"); }
+    if(ok) setEd(null); };
+  const lab=(t,x)=><div className="fl" style={{flex:"1 1 130px"}}><label className="flabel">{t}</label>{x}</div>, inp=(k,extra)=><input className="finput" value={ed[k]} onChange={e=>setEd(p=>({...p,[k]:e.target.value}))} {...extra}/>;
+  const N={type:"number",inputMode:"numeric"};
+  return <div className="gap" id="ir-mant"><div className="abar"/>
+    <div className="sh"><span className="st">Mantenimiento</span><span className="ss">Tocá uno cuando se haga</span></div>
+    {G.map(([k,t,cl])=>{ const X=L.filter(o=>o.est===k); if(!X.length) return null; return <div className="card" key={k}><div style={{fontWeight:700}}>{t} <span className={`delta ${cl}`} style={{marginTop:0,marginLeft:6}}>{X.length}</span></div>
+      {X.map(o=><div key={o.item} style={{padding:"10px 0",borderBottom:"1px solid var(--grid)"}}>
+        <div onClick={()=>abrir(o,"hecho")} style={{display:"flex",gap:10,alignItems:"center",cursor:"pointer"}}><span style={{flex:1,minWidth:0}}><span style={{fontWeight:600}}>{o.item}</span><span className="tsm" style={{display:"block"}}>{freq(o)}{o.ult?` · última: ${dma(o.ult)}${o.kmUlt?` (${fmt(o.kmUlt)} km)`:""}`:""}{o.nota?` · ${o.nota}`:""}</span></span>
+          <span style={{fontWeight:700,textAlign:"right",color:k==="venc"?"var(--accent)":"var(--text2)"}}>{o.falta!=null?<span style={{display:"block",whiteSpace:"nowrap"}}>{o.falta>0?`Faltan ${fmt(o.falta)} km`:`Pasado ${fmt(-o.falta)} km`}</span>:null}{o.prox?<span style={{whiteSpace:"nowrap"}}>{dma(o.prox)}</span>:null}{k==="sin"?"Cargar":""}</span></div>
+        {ed&&ed.item===o.item&&<div style={{marginTop:10}}><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {ed.modo==="hecho"?<>{lab("¿Cuándo se hizo?",inp("fecha",{type:"date",max:hoyISO()}))}{ed.usaKm&&lab("Km de la camioneta",inp("km",N))}{lab("Nota (opcional)",inp("nota",{type:"text",placeholder:"quién lo hizo, costo…"}))}</>
+            :<>{lab("Cada cuántos meses",inp("meses",N))}{lab("Cada cuántos km",inp("cadaKm",N))}</>}</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button className="btn btn-p" disabled={oc} onClick={confirmar}>✓ Guardar</button><button className="btn btn-s" onClick={()=>setEd(null)}>Cancelar</button>
+            {ed.modo==="hecho"&&<><button className="btn btn-s" onClick={()=>abrir(o,"plan")}>Cambiar frecuencia</button><button className="btn btn-s" disabled={oc} onClick={async()=>{if(window.confirm(`¿Sacar "${o.item}" de la lista?`)&&await reg({item:o.item,accion:"baja"},"✓ Sacado de la lista")) setEd(null);}}>Sacar</button></>}</div></div>}
+      </div>)}</div>; })}
+    <div className="card"><div className="ctitle">Kilómetros de la camioneta</div><div className="csub">{kmAct?`Último dato: ${fmt(kmAct)} km`:"Todavía sin cargar"}. Actualizalo cada tanto para saber cuánto falta para el service.</div>
+      <div style={{display:"flex",gap:8,marginTop:8}}><input className="finput" style={{maxWidth:170}} {...N} placeholder="ej: 85000" value={km} onChange={e=>setKm(e.target.value)}/><button className="btn btn-p" disabled={oc} onClick={async()=>{const k=num(km); if(!k) return; if(kmAct&&k<kmAct){window.alert(`Es menos que el último dato (${fmt(kmAct)} km)`);return;} if(await reg({item:"Camioneta",accion:"km",km:k},"✓ Kilómetros guardados")) setKm("");}}>Guardar</button></div></div>
+    <details className="card"><summary style={{cursor:"pointer",fontWeight:700}}>➕ Agregar algo a la lista</summary><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
+      {lab("Qué",<input className="finput" type="text" placeholder="ej: Fumigación" value={nv.item} onChange={e=>setNv(p=>({...p,item:e.target.value}))}/>)}{lab("Cada cuántos meses",<input className="finput" {...N} value={nv.meses} onChange={e=>setNv(p=>({...p,meses:e.target.value}))}/>)}{lab("O cada cuántos km",<input className="finput" {...N} value={nv.km} onChange={e=>setNv(p=>({...p,km:e.target.value}))}/>)}</div>
+      <button className="btn btn-p" style={{marginTop:10}} disabled={oc} onClick={async()=>{const it=nv.item.trim(); if(!it||(!num(nv.meses)&&!num(nv.km))){window.alert("Poné qué es y cada cuánto");return;} if(L.some(o=>o.item.toLowerCase()===it.toLowerCase())){window.alert("Ya está en la lista");return;} if(await reg({item:it,accion:"plan",meses:num(nv.meses),cadaKm:num(nv.km)},"✓ Agregado")) setNv({item:"",meses:"",km:""});}}>Agregar</button></details>
+    <div className="tsm" style={{padding:"0 4px"}}>Las frecuencias que vienen puestas son las de ejemplo de la charla: cambialas por las tuyas.</div></div>; };
+
 export default function App(){
   const [tab,setTab]=useState("hoy");
   const [gAnio,setGAnio]=useState(2026); const [gMes,setGMes]=useState(-1);
@@ -1533,6 +1586,7 @@ export default function App(){
   const [verPagados,setVerPagados]=useState(false); // detalle de deudas: los pagados quedan ocultos hasta tocar "ver pagados"
   const [visionPago,setVisionPago]=useState(()=>{try{return localStorage.getItem("prolimpio_vision_pago")==="si";}catch(e){return false;}});
   const [sheetSaldos,setSheetSaldos]=useState([]);
+  const [sheetMant,setSheetMant]=useState([]);
   const [sheetRetirosRaw,setSheetRetiros]=useState([]);
   const sheetRetiros=useMemo(()=>[...sheetRetirosRaw,...RETIROS_CLAUDE.filter(c=>!sheetRetirosRaw.some(x=>Number(x.monto)===c.monto&&Math.abs(new Date(String(x.fecha).slice(0,10)+"T12:00:00")-new Date(c.fecha+"T12:00:00"))<=2*864e5))],[sheetRetirosRaw]);
   const [rF,setRF]=useState({fecha:hoyISO(),monto:"",tipo:"Fijo",obs:"",cuenta:"Santander"});
@@ -1793,6 +1847,7 @@ export default function App(){
       try{ const de = await gapi_read(tk, "Depositos!A2:F2000"); setSheetDepositos(de.map((r,i)=>({_i:i,fecha:r[0],tipo:r[1],cuenta:r[2],monto:Number(r[3])||0,obs:r[4]||"",ts:r[5]||""})).filter(r=>r.fecha)); }catch(e){}
       try{ const pg = await gapi_read(tk, "Pagos!A2:G2000"); setSheetPagos(pg.map((r,i)=>({_i:i,fecha:r[0],clave:r[1],concepto:r[2],monto:Number(r[3])||0,mes:r[4],ts:r[5]||"",cuenta:r[6]||""})).filter(r=>r.clave)); }catch(e){}
       try{ const st = await gapi_read(tk, "Stock!A2:D500"); setSheetStock(st.map(r=>({fecha:r[0],valor:Number(r[1])||0,obs:r[2]||""})).filter(r=>r.fecha&&r.valor)); }catch(e){}
+      try{ const mt = await gapi_read(tk, "Mantenimiento!A2:H1000"); setSheetMant(mt.map(r=>({item:r[0]||"",accion:r[1]||"",fecha:isoMant(r[2]),meses:Number(r[3])||0,cadaKm:Number(r[4])||0,km:Number(r[5])||0,nota:r[6]||"",ts:r[7]||""})).filter(r=>r.accion)); }catch(e){}
       try{ const rr = await gapi_read(tk, "Retiros!A2:F500"); setSheetRetiros(rr.map(r=>({fecha:r[0],monto:r[1],tipo:r[2],obs:r[3],ts:r[4]||"",cuenta:r[5]||""})).filter(r=>r.fecha)); }catch(e){}
       setSheetVentas(v.map(r=>({fecha:r[0],monto:r[1],obs:r[2]})).filter(r=>r.fecha));
       setSheetCompras(c.map(r=>({fecha:r[0],factura:r[1],proveedor:r[2],monto:r[3],obs:r[4]})).filter(r=>r.fecha));
@@ -2241,7 +2296,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
       if(vencLista.length) await fetch(U+encodeURIComponent(`Vencimientos!A2:E${vencLista.length+1}`)+"?valueInputOption=RAW",{method:"PUT",headers:H,body:JSON.stringify({values:vencLista.map(r=>[...r,ts])})});
     }catch(e){} })(); return ()=>{vivo=false;}; },[token,modoCaja,syncStatus==="ok",vencClave]); // eslint-disable-line
   const ir=(t,id)=>{setTab(t); setTimeout(()=>{try{const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); else window.scrollTo({top:0});}catch(e){}},150);};
-  const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"control",label:"🧾 Caja"},{id:"ventas",label:"📈 Ventas"},{id:"pagos",label:"💳 Pagos"},{id:"proy",label:"🔮 Proyección"},{id:"compras",label:"📦 Compras"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"}];
+  const TABS=[{id:"hoy",label:"🏠 Hoy"},{id:"control",label:"🧾 Caja"},{id:"ventas",label:"📈 Ventas"},{id:"pagos",label:"💳 Pagos"},{id:"proy",label:"🔮 Proyección"},{id:"compras",label:"📦 Compras"},{id:"mant",label:"🔧 Mantenimiento"},{id:"gastos",label:"📊 Gastos"},{id:"historial",label:"📚 Historial"},{id:"carga",label:"✏️ Cargar"},{id:"informes",label:"📄 Informes"}];
 
 
   return<>
@@ -2313,6 +2368,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
               <div className={`delta ${retiradoMes<=sugerido?"up":"dn"}`}>{retiradoMes<=sugerido?`Disponible ${fmtM(sugerido-retiradoMes)}`:`Excedido ${fmtM(retiradoMes-sugerido)}`}</div>
             </div>
           </div>
+          {token&&(()=>{ const X=planMant(sheetMant).L.filter(o=>o.est==="venc"||o.est==="mes"); return X.length?<div className="banner" style={{borderColor:"#B45309",cursor:"pointer"}} onClick={()=>ir("mant","ir-mant")}>🔧 Mantenimiento: toca {X.map(o=>o.item).join(", ")}.</div>:null; })()}
           {enLimite?<div className="banner" style={{borderColor:"#B91C1C",color:"#B91C1C"}}>🔴 En {enLimite.mes} el saldo proyectado ({fmtM(enLimite.saldo)}) pasa el límite del sobregiro.</div>
            :enAlerta?<div className="banner" style={{borderColor:"#B45309",color:"#92400E"}}>⚠️ En {enAlerta.mes} el saldo proyectado ({fmtM(enAlerta.saldo)}) baja de tu límite de alerta ({fmtM(caja.alerta)}).</div>
            :<div className="banner">✓ En los próximos 15 meses el saldo proyectado no baja de tu límite de alerta ({fmtM(caja.alerta)}), escenario {(ESCENARIOS.find(e=>e.k===escSel)||{}).n}.</div>}
@@ -2745,6 +2801,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
             </div>;})()}
         </div>}
 
+        {tab==="mant"&&<Mantenimiento filas={sheetMant} guardar={(fila,msg)=>guardarFila("Mantenimiento",HEAD_MANT,fila,msg)}/>}
         {tab==="compras"&&<div className="gap">
           <div className="abar"/>
             <div className="sh"><span className="st">Pedido semanal SUBATIR</span><span className="ss">Se pide el lunes, llega el miércoles · escenario {(ESCENARIOS.find(e=>e.k===escSel)||{}).n} ({(PS.crec>=0?"+":"")+fmt(PS.crec,1)}%)</span></div>
