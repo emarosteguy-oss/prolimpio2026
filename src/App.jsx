@@ -189,7 +189,7 @@ const VENTAS_DIA_PLANILLA = [
   {fecha:"2026-11-09",monto:89453},{fecha:"2026-11-10",monto:72171},{fecha:"2026-11-11",monto:87060},{fecha:"2026-11-12",monto:76935},{fecha:"2026-11-13",monto:182698,obs:"incluye venta al Municipio de El Carmen"},{fecha:"2026-11-14",monto:45526},
   {fecha:"2026-11-16",monto:93199},{fecha:"2026-11-17",monto:59776},{fecha:"2026-11-18",monto:86526},{fecha:"2026-11-19",monto:52157},{fecha:"2026-11-20",monto:86302},{fecha:"2026-11-21",monto:54374},
   {fecha:"2026-11-23",monto:78080},{fecha:"2026-11-24",monto:73516},{fecha:"2026-11-25",monto:86794},{fecha:"2026-11-26",monto:105426},{fecha:"2026-11-27",monto:132490},{fecha:"2026-11-28",monto:67837},{fecha:"2026-11-30",monto:102284},
-  {fecha:"2026-12-01",monto:107092},{fecha:"2026-12-02",monto:102123},{fecha:"2026-12-03",monto:108199},{fecha:"2026-12-04",monto:90038},{fecha:"2026-12-05",monto:74925},{fecha:"2026-12-07",monto:122398},{fecha:"2026-12-08",monto:94825},{fecha:"2026-12-09",monto:71444},{fecha:"2026-12-10",monto:84964},{fecha:"2026-12-11",monto:86385},{fecha:"2026-12-12",monto:74110},{fecha:"2026-12-14",monto:62239},{fecha:"2026-12-15",monto:92959},{fecha:"2026-12-16",monto:73188},{fecha:"2026-12-17",monto:103018},{fecha:"2026-12-18",monto:118514},{fecha:"2026-12-19",monto:81905},{fecha:"2026-12-21",monto:108431},{fecha:"2026-12-22",monto:167244},{fecha:"2026-12-26",monto:124187,obs:"total informado por Esteban con el cierre"},
+  {fecha:"2026-12-01",monto:107092},{fecha:"2026-12-02",monto:102123},{fecha:"2026-12-03",monto:108199},{fecha:"2026-12-04",monto:90038},{fecha:"2026-12-05",monto:74925},{fecha:"2026-12-07",monto:122398},{fecha:"2026-12-08",monto:94825},{fecha:"2026-12-09",monto:71444},{fecha:"2026-12-10",monto:84964},{fecha:"2026-12-11",monto:86385},{fecha:"2026-12-12",monto:74110},{fecha:"2026-12-14",monto:62239},{fecha:"2026-12-15",monto:92959},{fecha:"2026-12-16",monto:73188},{fecha:"2026-12-17",monto:103018},{fecha:"2026-12-18",monto:118514},{fecha:"2026-12-19",monto:81905},{fecha:"2026-12-21",monto:108431},{fecha:"2026-12-22",monto:167244},{fecha:"2026-12-23",monto:108679},{fecha:"2026-12-24",monto:83420},{fecha:"2026-12-26",monto:124187,obs:"total informado por Esteban con el cierre"},
 ];
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
@@ -285,6 +285,8 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-24",clave:"pend|2026-12|Emilio Benzo|10261",concepto:"Emilio Benzo",monto:10261,mes:"2026-12",ts:"2026-12-24T18:00:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 26/12; fecha y cuenta a confirmar, se asume incluido en el saldo del 26/12"},
+  {fecha:"2026-12-24",clave:"pend|2026-12|Parque Trébol|23026",concepto:"Parque Trébol",monto:23026,mes:"2026-12",ts:"2026-12-24T18:00:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 26/12; fecha y cuenta a confirmar, se asume incluido en el saldo del 26/12"},
   {fecha:"2026-11-30",clave:"pend|2026-11|UNIMED|14076",concepto:"UNIMED",monto:14076,mes:"2026-11",ts:"2026-11-30T12:00:00.000Z",cuenta:"Santander",obs:"verde en la planilla 23/12, confirmado por Esteban como pagado (24/12); fecha y cuenta no confirmadas"},
   {fecha:"2026-12-21",clave:"fijo|2026-12|Sueldos y BPS (con aguinaldo)",concepto:"Aguinaldo y BPS diciembre",monto:142664,mes:"2026-12",ts:"2026-12-21T12:00:00.000Z",cuenta:"Santander",obs:"aguinaldo 65.374 + BPS 77.290 (21/12), confirmado por Esteban 24/12; los sueldos (141.273) ya están cargados aparte el 04/12"},
   {fecha:"2026-12-04",clave:"fijo|2026-12|UTE",concepto:"UTE del local",monto:6753,mes:"2026-12",ts:"2026-12-04T12:00:00.000Z",cuenta:"Santander",obs:"confirmado por Esteban como pagado (24/12); monto y fecha según planilla"},
@@ -619,7 +621,7 @@ const DEUDA_PAGOS = {
 };
 
 // ── Deudas pendientes según colores de la planilla (amarillo/rosado = proveedor sin pagar, violeta = cheque SUBATIR) ──
-const PENDIENTES_FECHA = "23/12/2026";
+const PENDIENTES_FECHA = "26/12/2026";
 const PENDIENTES = [
   // planilla 23/12/2026
   {mes:"2026-12",prov:"Clausil",monto:17514,dia:23,tipo:"prov"},
