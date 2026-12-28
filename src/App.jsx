@@ -285,7 +285,10 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
-  {fecha:"2026-12-26",clave:"fijo|2026-12|IVA",concepto:"DGI (IVA, IRAE y Patrimonio)",monto:137033,mes:"2026-12",ts:"2026-12-26T20:04:00.000Z",cuenta:"Santander",obs:"pagado desde Santander, informado por Esteban el 26/12; monto según boleto DGI"},
+  {fecha:"2026-12-28",clave:"pend|2026-12|Clausil|17514",concepto:"Clausil",monto:17514,mes:"2026-12",ts:"2026-12-28T11:40:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 28/12; cuenta y fecha a confirmar"},
+  {fecha:"2026-12-28",clave:"pend|2026-12|Solsire|17010",concepto:"Solsire",monto:17010,mes:"2026-12",ts:"2026-12-28T11:40:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 28/12; cuenta y fecha a confirmar"},
+  {fecha:"2026-12-28",clave:"pend|2026-12|Solsire (154 USD)|6237",concepto:"Solsire (154 USD)",monto:6237,mes:"2026-12",ts:"2026-12-28T11:40:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 28/12; cuenta y fecha a confirmar"},
+  {fecha:"2026-12-26",clave:"fijo|2026-12|IVA",concepto:"DGI (IVA, IRAE y Patrimonio)",monto:137088,mes:"2026-12",ts:"2026-12-26T20:04:00.000Z",cuenta:"Santander",obs:"pagado desde Santander, informado por Esteban el 26/12; monto según planilla 28/12 (el boleto DGI decía 137.033)"},
   {fecha:"2026-12-26",clave:"fijo|2026-12|Publicidad (Durazno TV)",concepto:"Publicidad (Durazno TV, Fredy)",monto:11500,mes:"2026-12",ts:"2026-12-26T14:51:00.000Z",cuenta:"Efectivo",obs:"pagado con la caja del local (cierre 26/12); parte de los 25.000 de publicidad, confirmado por Esteban"},
   {fecha:"2026-12-26",clave:"pend|2026-12|Emilio Benzo|10261",concepto:"Emilio Benzo",monto:10261,mes:"2026-12",ts:"2026-12-26T19:53:00.000Z",cuenta:"BROU",obs:"verde en la planilla del 26/12; salió de BROU (confirmado por Esteban), NO está en el saldo del 26/12 01:01 (los movimientos de ambos bancos cierran sin él), por eso se resta"},
   {fecha:"2026-12-26",clave:"pend|2026-12|Parque Trébol|23026",concepto:"Parque Trébol",monto:23026,mes:"2026-12",ts:"2026-12-26T19:53:00.000Z",cuenta:"BROU",obs:"verde en la planilla del 26/12; salió de BROU (confirmado por Esteban), NO está en el saldo del 26/12 01:01 (los movimientos de ambos bancos cierran sin él), por eso se resta"},
@@ -394,7 +397,7 @@ const DEPOSITOS_CLAUDE = [
 ];
 // Tickets del mes en curso (planilla "Analisis tickets")
 // Mes en curso: diciembre 2026 todavía sin tickets en la planilla (se completa cuando Esteban pase cantidad y promedio)
-const TK_CURSO = { mes:11, anio:2026, hasta:"15/12", cantidad:1246, promedio:758.53, dias:13 }; // planilla 16/12: diciembre 1 al 15 (1.246 tickets, promedio 758,53); 13 días hábiles (domingos 6 y 13 cerrados)
+const TK_CURSO = { mes:11, anio:2026, hasta:"26/12", cantidad:2199, promedio:787, dias:22 }; // planilla 28/12: diciembre 1 al 26 (2.199 tickets, promedio 787), 22 días hábiles
 const TK=[
   {mes:"Ene",c23:1858,p23:632,c24:1754,p24:651.1,c25:2333,p25:727,c26:2695,p26:699},
   {mes:"Feb",c23:1448,p23:583,c24:1533,p24:645.6,c25:1974,p25:676,c26:1985,p26:689},
@@ -627,7 +630,7 @@ const DEUDA_PAGOS = {
 };
 
 // ── Deudas pendientes según colores de la planilla (amarillo/rosado = proveedor sin pagar, violeta = cheque SUBATIR) ──
-const PENDIENTES_FECHA = "26/12/2026";
+const PENDIENTES_FECHA = "28/12/2026";
 const PENDIENTES = [
   // planilla 23/12/2026
   {mes:"2026-12",prov:"Clausil",monto:17514,dia:23,tipo:"prov"},
@@ -775,7 +778,7 @@ const COSTOS_FIJOS = [
 const COSTOS_FIJOS_MES = {
   "2026-10":[{nombre:"Alquiler",monto:62448,planilla:true},{nombre:"Luz",monto:11544},{nombre:"Sueldos",monto:140460,planilla:true},{nombre:"BPS (pagado 13/10, BROU)",monto:76051,planilla:true},{nombre:"Publicidad",monto:25000},{nombre:"IVA (DGI)",monto:117075},{nombre:"Contador (pagado 13/10, BROU)",monto:9000,planilla:true},{nombre:"Otros gastos (sin contador)",monto:36000},{nombre:"Correcaminata (pagada 02/10)",monto:10000,planilla:true},{nombre:"Correcaminata (pagada 20/10, efectivo de caja)",monto:5000,planilla:true}],
   "2026-11":[{nombre:"Sueldos de octubre",monto:128382,dia:6},{nombre:"Alquiler",monto:65370,dia:10},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Publicidad",monto:25000,dia:15},{nombre:"BPS",monto:72368,dia:20},{nombre:"IVA (DGI)",monto:23205,dia:20},{nombre:"Bomberos",monto:16000,dia:20},{nombre:"Otros gastos",monto:45000}], // planilla 16/11: BPS 73.000 (empleados 201.382), Bomberos 16.000. Planilla 04/11: sueldos 128.382 (Karen 41.599, Natalia 31.063, Valentina 27.532, Lucas 28.188), BPS 75.000 (empleados 203.382), IVA 110.000. Antes: sueldos ~125.000 (los paga el 6); BPS ~70–75.000 y IVA ~100.000 cerca del 20 (dato de Esteban; la planilla decía 95.000 y 120.000); los gastos de caja van en "Otros"
-  "2026-12":[{nombre:"Alquiler",monto:65370},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Sueldos y BPS (con aguinaldo)",monto:287437,dia:23},{nombre:"Publicidad (Durazno TV)",monto:11500},{nombre:"Publicidad",monto:13500},{nombre:"IVA",monto:137033,dia:28},{nombre:"Otros gastos",monto:45000}], // IVA dic: boleto DGI de Codesal 21/12 = 137.033 (IVA 79.624 + IRAE 49.504 + Patrimonio 7.905), vence 28/12; antes estimado 127.000 el 27/12
+  "2026-12":[{nombre:"Alquiler",monto:65370},{nombre:"UTE",monto:6753,dia:4},{nombre:"OSE y Antel",monto:4791,dia:15},{nombre:"Sueldos y BPS (con aguinaldo)",monto:287437,dia:23},{nombre:"Publicidad (Durazno TV)",monto:11500},{nombre:"Publicidad",monto:13500},{nombre:"IVA",monto:137088,dia:28},{nombre:"Otros gastos",monto:45000}], // IVA dic: boleto DGI de Codesal 21/12 = 137.033 (IVA 79.624 + IRAE 49.504 + Patrimonio 7.905), vence 28/12; antes estimado 127.000 el 27/12
 };
 const clavePend = p => `pend|${p.mes}|${p.prov}|${p.monto}`;
 const claveFijo = (mes,n) => `fijo|${mes}|${n}`;
