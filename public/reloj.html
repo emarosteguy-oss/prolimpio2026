@@ -235,7 +235,7 @@ function avisar(){ for(const l of [...G.listeners]) try{ l(); }catch(e){} estado
 async function gfetch(url,opt={}){
   const t=tokenVigente(); if(!t) throw Object.assign(new Error("sin token"),{code:"auth"});
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:`Bearer ${t}`,"Content-Type":"application/json"}});
-  if(r.status===401){ try{ localStorage.removeItem("prolimpio_gtok"); }catch(e){} throw Object.assign(new Error("vencido"),{code:"auth"}); }
+  if(r.status===401){ try{ if((LS.get("prolimpio_gtok",null)||{}).t===t) localStorage.removeItem("prolimpio_gtok"); }catch(e){} throw Object.assign(new Error("vencido"),{code:"auth"}); }
   if(!r.ok){ let m=""; try{ m=(await r.json())?.error?.message||""; }catch(e){} throw Object.assign(new Error(m||("HTTP "+r.status)),{code:"http",status:r.status,msg:m}); }
   return r.json();
 }

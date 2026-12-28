@@ -10,9 +10,12 @@ const SHEET_CIERRES = "1Txwyn2fgzmrtqrsQCZOwMDbQjsQkmgxUetgJHcifgRg"; // planill
 const SCOPES    = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email";
 // Conexión con Google recordada en este equipo: el permiso dura ~1 hora; se guarda para no pedirlo en cada apertura
 const TOK_KEY = "prolimpio_gtok";
-const leerTok = () => { try{ const o=JSON.parse(localStorage.getItem(TOK_KEY)||"null"); if(o&&o.t&&o.exp>Date.now()+60000) return o; }catch(e){} return null; };
-const guardarTok = (t,seg) => { try{ localStorage.setItem(TOK_KEY,JSON.stringify({t,exp:Date.now()+(Number(seg)||3600)*1000})); localStorage.setItem("prolimpio_conectado","1"); }catch(e){} };
-const borrarTok = () => { try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
+let TOK_MEM = null; // copia en memoria: si el equipo no deja guardar datos, el permiso igual sirve mientras la app está abierta
+const leerTok = () => { try{ const o=JSON.parse(localStorage.getItem(TOK_KEY)||"null"); if(o&&o.t&&o.exp>Date.now()+60000) return o; }catch(e){} return TOK_MEM&&TOK_MEM.exp>Date.now()+60000?TOK_MEM:null; };
+const guardarTok = (t,seg) => { TOK_MEM={t,exp:Date.now()+(Number(seg)||3600)*1000}; try{ localStorage.setItem(TOK_KEY,JSON.stringify({t,exp:Date.now()+(Number(seg)||3600)*1000})); localStorage.setItem("prolimpio_conectado","1"); }catch(e){} };
+const borrarTok = () => { TOK_MEM=null; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
+// Próximo pedido a Google: "" normal, "select_account" para elegir otra cuenta, "consent" para volver a mostrar las casillas de permisos
+const promptGoogle = v => { try{ if(v===undefined) return localStorage.getItem("prolimpio_gprompt")||""; if(v) localStorage.setItem("prolimpio_gprompt",v); else localStorage.removeItem("prolimpio_gprompt"); }catch(e){} return v||""; };
 const yaConecto = () => { try{ return localStorage.getItem("prolimpio_conectado")==="1"; }catch(e){ return false; } };
 
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Setiembre","Octubre","Noviembre","Diciembre"];
@@ -1580,7 +1583,9 @@ export default function App(){
   const [ciF,setCiF]=useState({fecha:hoyISO(),venta:"",efectivo:"",tarjetas:"",ventaErp:"",gastosEf:"",saldoErp:"",obs:""});
   const [deF,setDeF]=useState({fecha:hoyISO(),tipo:"Tarjetas",cuenta:"Santander",monto:"",obs:""});
   const [pagoEdit,setPagoEdit]=useState(null);
-  const [cjF,setCjF]=useState(CIERRE_VACIO());
+  const [cjF,setCjF]=useState(()=>{ try{ const b=JSON.parse(localStorage.getItem("prolimpio_cierre_borrador")||"null"); if(b&&b.dia===hoyISO()&&b.c) return {...CIERRE_VACIO(),...b.c}; }catch(e){} return CIERRE_VACIO(); });
+  // borrador del cierre del día: si el celular recarga la página antes de guardar, los números siguen ahí
+  useEffect(()=>{ try{ if(cjF.ventaPos) localStorage.setItem("prolimpio_cierre_borrador",JSON.stringify({dia:hoyISO(),c:cjF})); else localStorage.removeItem("prolimpio_cierre_borrador"); }catch(e){} },[cjF]);
   const [fotos,setFotos]=useState([]);
   const [leyendo,setLeyendo]=useState("");
   const [leido,setLeido]=useState(null);
@@ -1621,6 +1626,7 @@ export default function App(){
   const [aiText,setAiText]=useState("");
   const [aiLoading,setAiLoading]=useState(false); const [aiProgreso,setAiProgreso]=useState("");
   const [token,setToken]=useState(null);
+  const [avisoGoogle,setAvisoGoogle]=useState(""); // conectó, pero con una cuenta sin acceso a la planilla o sin el permiso de planillas
   const [pideToque,setPideToque]=useState(false); // reconexión automática bloqueada por el navegador: un toque para reconectar
   const [syncStatus,setSyncStatus]=useState("disconnected"); // disconnected | syncing | ok | error
   const [sheetVentas,setSheetVentas]=useState([]);
@@ -1653,16 +1659,27 @@ export default function App(){
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
-    script.onload = () => { gisListo.current=true; if(!leerTok() && yaConecto()) conectar("auto"); };
+    script.onload = () => { gisListo.current=true; if(!leerTok() && yaConecto()){ if(promptGoogle()) setPideToque(true); else conectar("auto"); } };
     document.head.appendChild(script);
   },[]);
 
   // Al abrir: si hay un permiso guardado y vigente, se usa directo (sin tocar nada)
   useEffect(()=>{ const o=leerTok(); if(o){ setToken(o.t); setSyncStatus("syncing"); loadSheetData(o.t).then(ok=>{ if(ok!==false) setSyncStatus("ok"); }); } },[]);
   // Al volver a la app: si el permiso venció, intenta reconectar solo (o deja el botón de un toque)
-  useEffect(()=>{ const f=()=>{ if(document.visibilityState!=="visible"||!token) return; if(!leerTok()){ setToken(null); setSyncStatus("disconnected"); if(gisListo.current) conectar("auto"); } };
+  useEffect(()=>{ const f=()=>{ if(document.visibilityState!=="visible"||!token) return; if(!leerTok()){ setToken(null); setSyncStatus("disconnected"); if(promptGoogle()) setPideToque(true); else if(gisListo.current) conectar("auto"); } };
     document.addEventListener("visibilitychange",f); return ()=>document.removeEventListener("visibilitychange",f); },[token]);
 
+  // Google puede dar un permiso que no sirve (otra cuenta, o la casilla de planillas sin marcar): se controla al conectar y no recién al guardar
+  const sinAcceso = (tipo) => { let mail=""; try{ mail=localStorage.getItem("prolimpio_gmail")||""; localStorage.removeItem("prolimpio_gmail"); }catch(e){}
+    promptGoogle(tipo==="casilla"?"consent":"select_account"); borrarTok(); setToken(null); setSyncStatus("disconnected"); setPideToque(true);
+    const m=tipo==="casilla"?"Falta un permiso: tocá acá y, en la pantalla de Google, marcá la casilla de las hojas de cálculo antes de Continuar."
+      :`La cuenta ${mail||"que se usó"} no puede abrir la planilla de cierres: tocá acá y elegí la cuenta del local (durazno@prolimpio.com.uy).`;
+    setAvisoGoogle(m); return m; };
+  const probarAcceso = async (resp) => {
+    if(resp.scope&&!String(resp.scope).includes("/auth/spreadsheets")) return "casilla";
+    const r=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sidCierres||SHEET_ID}?fields=spreadsheetId`,{headers:{Authorization:`Bearer ${resp.access_token}`}}).catch(()=>null);
+    if(r&&r.status===403){ const j=await r.json().catch(()=>null); return /scope/i.test(JSON.stringify(j||""))?"casilla":"cuenta"; }
+    return r&&r.status===404?"cuenta":""; };
   const conectar = (modo) => {
     if(!window.google?.accounts?.oauth2){ if(modo!=="auto") showToast("Google todavía está cargando, probá de nuevo en un segundo","er"); return; }
     let hint=""; try{ hint=localStorage.getItem("prolimpio_gmail")||""; }catch(e){}
@@ -1676,15 +1693,17 @@ export default function App(){
           setPideToque(false);
           setToken(resp.access_token);
           setSyncStatus("syncing");
-          if(modo!=="auto") showToast("✓ Conectado a Google Sheets");
           try{ const r=await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${resp.access_token}`); const j=await r.json(); if(j.email) localStorage.setItem("prolimpio_gmail",j.email); }catch(e){}
+          const falla=await probarAcceso(resp); if(falla){ showToast(sinAcceso(falla),"er"); return; }
+          promptGoogle(""); setAvisoGoogle("");
+          if(modo!=="auto") showToast("✓ Conectado a Google Sheets");
           await loadSheetData(resp.access_token);
           setSyncStatus("ok");
         } else if(modo==="auto"){ setPideToque(true); setSyncStatus("disconnected"); }
       },
       error_callback: () => { setPideToque(true); setSyncStatus("disconnected"); },
     });
-    client.requestAccessToken(yaConecto()?{prompt:""}:{});
+    client.requestAccessToken(promptGoogle()?{prompt:promptGoogle()}:yaConecto()?{prompt:""}:{});
   };
   const handleLogin = () => { if(RENOV_EN_CURSO){ showToast("Conectando con Google…"); return; } conectar("manual"); }; // si el mismo toque ya está renovando, no abre otra ventanita (si falla, el próximo toque abre la de Google) // si el mismo toque ya está renovando, no abre otra ventanita
   // Permiso vencido mientras se usa la app (Google responde 401)
@@ -1692,7 +1711,7 @@ export default function App(){
   // Pide un permiso nuevo a Google sin mostrar nada (el celu ya dio permiso antes); devuelve el token o null
   const renovarToken = () => { if(RENOV_EN_CURSO) return RENOV_EN_CURSO; RENOV_EN_CURSO=renovarToken1().finally(()=>{ RENOV_EN_CURSO=null; }); return RENOV_EN_CURSO; };
   const renovarToken1 = () => new Promise(res => {
-    if(!window.google?.accounts?.oauth2){ res(null); return; }
+    if(!window.google?.accounts?.oauth2||promptGoogle()){ res(null); return; }
     let hint=""; try{ hint=localStorage.getItem("prolimpio_gmail")||""; }catch(e){}
     let listo=false; const fin=t=>{ if(!listo){ listo=true; res(t); } }; setTimeout(()=>fin(null),25000);
     try{ window.google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPES, ...(hint?{hint}:{}),
@@ -2010,7 +2029,8 @@ export default function App(){
         fila.push(...partes.map(x=>"img:"+x)); } }catch(e){}
     const ok=okS&&await gapi_append(tk,"CierresCaja",fila,sid); GUARDANDO_CIERRE=false;
     if(ok){ setSyncStatus("ok"); setUltimoCierre({...cf}); setCjF(CIERRE_VACIO()); setFotos([]); setLeido(null); await loadCierres2(tk); window.scrollTo({top:0,behavior:"smooth"}); }
-    else { setSyncStatus("error"); showToast(GAPI_ULTIMO===0?"No se pudo guardar: el celular no tiene internet. Los números quedan cargados: probá de nuevo en un rato":GAPI_ULTIMO===401||GAPI_ULTIMO===403?"Se venció el permiso de Google: tocá «Conectar» arriba y después Guardar de nuevo (los números no se pierden)":`No se pudo guardar (error ${GAPI_ULTIMO} de Google). Los números quedan cargados: probá de nuevo`,"er"); }
+    else if(GAPI_ULTIMO===403||GAPI_ULTIMO===404){ showToast(sinAcceso("cuenta")+" Los números no se pierden.","er"); }
+    else { setSyncStatus("error"); showToast(GAPI_ULTIMO===0?"No se pudo guardar: el celular no tiene internet. Los números quedan cargados: probá de nuevo en un rato":GAPI_ULTIMO===401?"Se venció el permiso de Google: tocá «Conectar» arriba y después Guardar de nuevo (los números no se pierden)":`No se pudo guardar (error ${GAPI_ULTIMO} de Google). Los números quedan cargados: probá de nuevo`,"er"); }
   };
   const activarModoCaja = async () => {
     if(!/^\d{4}$/.test(pinIn)){showToast("El PIN tiene que ser de 4 números","er");return;}
@@ -2329,7 +2349,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
           </div>
         </div>
       </header>
-      {!token&&pideToque&&<div onClick={handleLogin} style={{cursor:"pointer",margin:"8px 16px 0",padding:"12px 14px",borderRadius:12,background:"#e84400",color:"#fff",fontWeight:700,textAlign:"center"}}>🔄 Tocá acá para reconectar con Google</div>}
+      {!token&&pideToque&&<div onClick={handleLogin} style={{cursor:"pointer",margin:"8px 16px 0",padding:"12px 14px",borderRadius:12,background:"#e84400",color:"#fff",fontWeight:700,textAlign:"center"}}>{avisoGoogle?`⚠️ ${avisoGoogle}`:"🔄 Tocá acá para reconectar con Google"}</div>}
       {!modoCaja&&<nav className="nav">
         {TABS.map(n=><button key={n.id} className={`nav-btn${tab===n.id?" active":""}`} onClick={()=>{setTab(n.id);try{window.scrollTo({top:0});}catch(e){}}}>{n.label}</button>)}
       </nav>}
