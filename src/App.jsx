@@ -2294,12 +2294,11 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
     const entra={}, det={}; let fuera=0;
     const suma=(iso,m,tipo)=>{ if(m<=0) return; if(iso<hoyIso) iso=hab0(hoyIso); if(iso>finIso){fuera+=m;return;} entra[iso]=(entra[iso]||0)+m; (det[iso]=det[iso]||{})[tipo]=((det[iso]||{})[tipo]||0)+m; };
     // 1) cierres ya guardados: tarjetas y crédito que todavía no llegaron al banco
-    const cierres={}; sheetCierres2.forEach(c=>{cierres[c.fecha]=c;});
+    const cierres={}; sheetCierres2.forEach(c=>{cierres[c.fecha]=c;}); let yaEntro=+SALDO_REF.tarjYa||0;
     Object.values(cierres).forEach(c=>{ if(!c.fecha||c.fecha<masDias(hoyIso,-40)) return;
       const tj=(+c.tarjetasPos||0)+(c.tarjetaErp&&c.tarjetaErp!==c.tarjetasPos?(+c.tarjetaErp||0):0);
-      const dTj=diaHabilBancoSig(c.fecha); if(dTj>desde||(desde===SALDO_REF.fecha&&SALDO_REF.tarjPend&&dTj>=SALDO_REF.tarjPend)) suma(dTj,tj*NETO_COBRO.tarjeta,"tarjetas");
+      const dTj=diaHabilBancoSig(c.fecha); if(dTj>desde||(desde===SALDO_REF.fecha&&SALDO_REF.tarjPend&&dTj>=SALDO_REF.tarjPend)){ let falta=tj*NETO_COBRO.tarjeta; if(desde===SALDO_REF.fecha&&dTj===SALDO_REF.tarjPend){ const q=Math.min(yaEntro,falta); falta-=q; yaEntro-=q; } suma(dTj,falta,"tarjetas"); }
       const dif=COBROS_DIFERIDOS.filter(d=>d.venta===c.fecha).reduce((t,d)=>t+d.monto,0); const dCr=hab0(masDias(c.fecha,DIAS_CREDITO)); if(dCr>desde) suma(dCr,Math.max(0,(+c.credito||0)-dif),"crédito"); COBROS_DIFERIDOS.filter(d=>d.venta===c.fecha&&d.cobro>desde).forEach(d=>suma(d.cobro,d.monto,"crédito diferido")); });
-    if(desde===SALDO_REF.fecha&&SALDO_REF.tarjPend&&SALDO_REF.tarjYa) suma(SALDO_REF.tarjPend,-SALDO_REF.tarjYa,"tarjetas");
     if(desde===SALDO_REF.fecha) (SALDO_REF.transfPend||[]).forEach(t=>suma(t.cobro,t.monto,"transferencias"));
     // 2) días que faltan vender (sin cierre guardado), con la venta esperada de la curva del mes
     const dias=[]; for(let k=hoyN;k<=nd;k++){const d=new Date(yAct,mIdx,k,12); const iso=isoDe(d); dias.push({k,iso,w:cierres[iso]?0:pesoDia(d)});}
