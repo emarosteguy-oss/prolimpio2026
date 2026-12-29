@@ -197,6 +197,7 @@ const VENTAS_DIA_PLANILLA = [
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
 const RETIROS_CLAUDE = [
+  {fecha:"2026-12-28",monto:1530,tipo:"Personal",cuenta:"BROU",ts:"2026-12-28T17:00:00.000Z",obs:"TRANSFERENCIA SPI ENVIADA 28/12 (confirmado por Esteban como retiro personal); ya incluida en el saldo del 29/12"},
   {fecha:"2026-12-28",monto:1071.16,tipo:"Personal",cuenta:"BROU",ts:"2026-12-28T17:00:00.000Z",obs:"Comercio FARMACIA FARMASHOP 28/12. Compra con tarjeta BROU = retiro personal; ya incluida en el saldo del 29/12"},
   {fecha:"2026-12-28",monto:569.51,tipo:"Personal",cuenta:"BROU",ts:"2026-12-28T17:00:00.000Z",obs:"Comercio SUPER HUGO 28/12. Compra con tarjeta BROU = retiro personal; ya incluida en el saldo del 29/12"},
   {fecha:"2026-12-28",monto:1915.8,tipo:"Personal",cuenta:"BROU",ts:"2026-12-28T17:00:00.000Z",obs:"Comercio SUPERMERCADO 28/12. Compra con tarjeta BROU = retiro personal; ya incluida en el saldo del 29/12"},
