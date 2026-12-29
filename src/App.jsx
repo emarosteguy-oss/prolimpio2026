@@ -292,6 +292,7 @@ const RETIROS_CLAUDE = [
   {fecha:"2026-10-13",monto:20953,tipo:"Pagos personales",cuenta:"BROU",ts:"2026-10-13T18:00:00.000Z",obs:"Desde BROU: UTE casa $7.479, VISA BBVA $10.715, Antel $1.648 y celulares $1.111"},
 ].map(r=>({...r,_claude:true}));
 const PAGOS_CLAUDE = [
+  {fecha:"2026-12-29",clave:"fijo|2026-12|Publicidad",concepto:"Publicidad (resto)",monto:13500,mes:"2026-12",ts:"2026-12-29T21:00:00.000Z",cuenta:"Efectivo",obs:"pagado con la caja del local el 29/12 (informado por Esteban), dentro de los 19.411 de gastos del cierre; monto según lo pendiente"},
   {fecha:"2026-12-29",clave:"pend|2026-12|Pontyn|65687",concepto:"Pontyn",monto:65687,mes:"2026-12",ts:"2026-12-29T18:00:00.000Z",cuenta:"BROU",obs:"TRF. E-BROU OTROS 29/12 (captura); ya incluido en el saldo del 29/12 19:27"},
   {fecha:"2026-12-28",clave:"pend|2026-12|Clausil|17514",concepto:"Clausil",monto:17514,mes:"2026-12",ts:"2026-12-28T11:40:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 28/12; cuenta y fecha a confirmar"},
   {fecha:"2026-12-28",clave:"pend|2026-12|Solsire|17010",concepto:"Solsire",monto:17010,mes:"2026-12",ts:"2026-12-28T11:40:00.000Z",cuenta:"Santander",obs:"verde en la planilla del 28/12; cuenta y fecha a confirmar"},
