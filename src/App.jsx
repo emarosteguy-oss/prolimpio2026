@@ -177,7 +177,7 @@ const VM=[
   {mes:"Set","2022":906547,"2023":865228,"2024":1190463,"2025":1590065,"2026":1910798},
   {mes:"Oct","2022":888901,"2023":954613,"2024":1318492,"2025":1830397,"2026":1793975},
   {mes:"Nov","2022":962003,"2023":973259,"2024":1530793,"2025":1632615,"2026":2113191},
-  {mes:"Dic","2022":1486388,"2023":1303555,"2024":1635557,"2025":2726949,"2026":null},
+  {mes:"Dic","2022":1486388,"2023":1303555,"2024":1635557,"2025":2726949,"2026":2629127},
 ];
 // Ventas diarias del mes en curso según la planilla Excel (Ventas Diarias). Se muestran en Cargar datos junto con las cargadas en la app.
 const VENTAS_DIA_PLANILLA = [
@@ -192,7 +192,7 @@ const VENTAS_DIA_PLANILLA = [
   {fecha:"2026-11-09",monto:89453},{fecha:"2026-11-10",monto:72171},{fecha:"2026-11-11",monto:87060},{fecha:"2026-11-12",monto:76935},{fecha:"2026-11-13",monto:182698,obs:"incluye venta al Municipio de El Carmen"},{fecha:"2026-11-14",monto:45526},
   {fecha:"2026-11-16",monto:93199},{fecha:"2026-11-17",monto:59776},{fecha:"2026-11-18",monto:86526},{fecha:"2026-11-19",monto:52157},{fecha:"2026-11-20",monto:86302},{fecha:"2026-11-21",monto:54374},
   {fecha:"2026-11-23",monto:78080},{fecha:"2026-11-24",monto:73516},{fecha:"2026-11-25",monto:86794},{fecha:"2026-11-26",monto:105426},{fecha:"2026-11-27",monto:132490},{fecha:"2026-11-28",monto:67837},{fecha:"2026-11-30",monto:102284},
-  {fecha:"2026-12-01",monto:107092},{fecha:"2026-12-02",monto:102123},{fecha:"2026-12-03",monto:108199},{fecha:"2026-12-04",monto:90038},{fecha:"2026-12-05",monto:74925},{fecha:"2026-12-07",monto:122398},{fecha:"2026-12-08",monto:94825},{fecha:"2026-12-09",monto:71444},{fecha:"2026-12-10",monto:84964},{fecha:"2026-12-11",monto:86385},{fecha:"2026-12-12",monto:74110},{fecha:"2026-12-14",monto:62239},{fecha:"2026-12-15",monto:92959},{fecha:"2026-12-16",monto:73188},{fecha:"2026-12-17",monto:103018},{fecha:"2026-12-18",monto:118514},{fecha:"2026-12-19",monto:81905},{fecha:"2026-12-21",monto:108431},{fecha:"2026-12-22",monto:167244},{fecha:"2026-12-23",monto:108679},{fecha:"2026-12-24",monto:83420},{fecha:"2026-12-26",monto:124187,obs:"total informado por Esteban con el cierre"},
+  {fecha:"2026-12-01",monto:107092},{fecha:"2026-12-02",monto:102123},{fecha:"2026-12-03",monto:108199},{fecha:"2026-12-04",monto:90038},{fecha:"2026-12-05",monto:74925},{fecha:"2026-12-07",monto:122398},{fecha:"2026-12-08",monto:94825},{fecha:"2026-12-09",monto:71444},{fecha:"2026-12-10",monto:84964},{fecha:"2026-12-11",monto:86385},{fecha:"2026-12-12",monto:74110},{fecha:"2026-12-14",monto:62239},{fecha:"2026-12-15",monto:92959},{fecha:"2026-12-16",monto:73188},{fecha:"2026-12-17",monto:103018},{fecha:"2026-12-18",monto:118514},{fecha:"2026-12-19",monto:81905},{fecha:"2026-12-21",monto:108431},{fecha:"2026-12-22",monto:167244},{fecha:"2026-12-23",monto:108679},{fecha:"2026-12-24",monto:83420},{fecha:"2026-12-26",monto:124187,obs:"total informado por Esteban con el cierre"},{fecha:"2026-12-28",monto:225101,obs:"cierre de caja"},{fecha:"2026-12-29",monto:128717,obs:"cierre de caja"},{fecha:"2026-12-30",monto:65880,obs:"cierre de caja"},{fecha:"2026-12-31",monto:69142,obs:"cierre de caja"},
 ];
 const CUENTAS=["Santander","BROU","Efectivo de la caja","Otro (no sale del negocio)"];
 // Retiros que Esteban contó por el chat (se suman a los de la hoja Retiros)
@@ -458,7 +458,7 @@ const GASTOS = {
     "2023": [0,0,0,0,0,0,0,0,0,0,0,0],
     "2024": [0,0,0,22260,30000,39500,36000,33500,35000,13500,0,65000],
     "2025": [90000,172000,79851,115000,52000,90200,85333,42500,114000,24000,85500,91000],
-    "2026": [252829,134500,47995,23060,59970,86939,96964,129267,71699,117075,23205,110000],
+    "2026": [252829,134500,47995,23060,59970,86939,96964,129267,71699,117075,23205,137088],
   },
   otros: {
     "2022": [16223,55971,20000,20000,45000,30000,30000,53000,52309,38264,19956,62515],
@@ -512,7 +512,7 @@ const PLAN_GASTOS = {
   "2023": { subatir:[712750,560058,441516,367233,333616,388515,324461,411120,298430,309035,302344,454833], prov:[537501,241911,180086,191389,211416,230650,259743,123472,187026,201417,192640,259043], susana:[null,20000,null,20000,3000,20000,8000,19300,35300,28350,28350,68000] },
   "2024": { subatir:[406758,402779,428820,558450,427751,544331,384197,427456,505152,496743,549099,640672], prov:[254526,247053,321192,314641,218268,356334,316918,359248,157593,257967,347312,501167], susana:[28000,28400,8100,44635,0,0,0,10000,0,40000,8700,8700] },
   "2025": { subatir:[577448,675726,1072517,596520,479212,569920,449773,691744,493523,556379,730783,787248], prov:[288559,432120,320018,318295,304698,308550,371097,504094,528867,487121,462275,594930], susana:[51034,0,0,0,0,5231,5231,0,24749,0,null,19656] },
-  "2026": { subatir:[604668,1077444,731833,640830,441623,793483,634961,508406,578526,784474,678832,775609], prov:[692614,487969,758328,415078,514434,626997,512602,554059,630667,597354,503717,1123120], susana:[null,null,20000,23500,null,null,null,null,36000,15000,16000,null] }, // jul–dic desde la planilla 09/12/2026 (dic = lo generado hasta ahora)
+  "2026": { subatir:[604668,1077444,731833,640830,441623,793483,634961,508406,578526,784474,678832,775609], prov:[692614,487969,758328,415078,514434,626997,512602,554059,630667,597354,503717,810121], susana:[null,null,20000,23500,null,null,null,null,36000,15000,16000,null] }, // jul–dic desde la planilla 09/12/2026 (dic = lo generado hasta ahora)
 };
 const tieneHistorial = (yr,i) => GASTOS.empleados[yr]?.[i]!=null || COMPRAS_SUBATIR[yr]?.[i]!=null || GASTOS.alquiler[yr]?.[i]!=null;
 const gastoCats = (yr,i,pagos=[]) => {
@@ -595,7 +595,7 @@ const TG_REAL = {
   "2023": [1535712,1044481,832805,860646,785777,869277,832723,787241,742361,780125,850909,1086800],
   "2024": [973448,1023619,1003266,1187839,970046,1275942,1035468,1133196,1106098,1128463,1281170,1605037],
   "2025": [1399515,1618069,1812994,1404700,1153468,1345373,1236390,1613350,1476837,1383370,1618342,1968336],
-  "2026": [1912797,2069130,1928542,1464980,1361222,1897317,1618555,1546198,1653958,1874406,1574340,null], // planilla 09/12/2026: oct 1.874.406 (antes 1.801.441), nov 1.574.340; dic en curso (2.440.158 generado hasta ahora) queda fuera de los totales anuales
+  "2026": [1912797,2069130,1928542,1464980,1361222,1897317,1618555,1546198,1653958,1874406,1574340,2157168], // planilla 28/12/2026: diciembre cerrado 2.157.168 (el crédito de 313.000 pasó a marzo)
 };
 
 // ── Comisión de bancos por ventas con tarjeta (débito y crédito, Getnet) ─────
@@ -1432,9 +1432,9 @@ const PD=[
   {mes:"Jul","2024":42381,"2025":59447,"2026":65888},
   {mes:"Ago","2024":45265,"2025":60777,"2026":63891},
   {mes:"Set","2024":47619,"2025":61156,"2026":73492},
-  {mes:"Oct","2024":48833,"2025":67792,"2026":null},
-  {mes:"Nov","2024":58877,"2025":65305,"2026":null},
-  {mes:"Dic","2024":65422,"2025":104883,"2026":null},
+  {mes:"Oct","2024":48833,"2025":67792,"2026":66444},
+  {mes:"Nov","2024":58877,"2025":65305,"2026":84528},
+  {mes:"Dic","2024":65422,"2025":104883,"2026":101120},
 ];
 
 // ── Google Sheets API helpers ─────────────────────────────────────────────
@@ -3355,7 +3355,7 @@ Máximo 180 palabras, párrafos cortos. Respondé solo entre <respuesta> y </res
                 <table><thead><tr><th>Concepto</th><th>Rubro</th><th>Monto</th><th>%</th></tr></thead>
                 <tbody>{filasDetalle.map((x,j)=><tr key={j}><td>{x.concepto}</td><td>{nombreRubro(x.rubro)}</td><td>{fmtM(x.monto)}</td><td>{fmt(totalDetalle?x.monto/totalDetalle*100:0,1)}%</td></tr>)}</tbody></table>
               </div>}
-              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Todos los meses salen de la planilla de flujo (hoja Deudas Generadas Proveedores, fila TOTAL GASTOS y sus rubros, hasta dic 2026); diciembre es lo generado hasta ahora. Lo pagado se ve en 💳 Pagos. Susana Candela va en gastos fijos (no es sueldo). Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
+              <div className="tsm" style={{padding:"4px 4px"}}>Gastos fijos = luz, publicidad y otros. Todos los meses salen de la planilla de flujo (hoja Deudas Generadas Proveedores, fila TOTAL GASTOS y sus rubros, hasta dic 2026). Lo pagado se ve en 💳 Pagos. Susana Candela va en gastos fijos (no es sueldo). Comisión = comisión de tarjetas y bancos. Solo cuentan los meses con datos cargados.</div>
             </>;
           })()}
         </div>}
