@@ -882,15 +882,16 @@ const arreglarErp = n => { const g=k=>nC(n[k]);
   // la tarjeta del ERP nunca es el depósito ni el total de salidas
   if(g("tarjetaErp")&&g("deposito")&&(g("tarjetaErp")===g("deposito")||g("tarjetaErp")===g("deposito")+(g("gastosEf")||0))) n.tarjetaErp="0";
   // si el depósito quedó sumado como gasto, se descuenta
-  if(g("gastosEf")!=null&&g("deposito")&&g("gastosEf")>=g("deposito")&&String(n.gastosDetalle||"").replace(/[.,]/g,"").includes(String(Math.round(g("deposito"))))) n.gastosEf=String(g("gastosEf")-g("deposito")); if(["aperturaErp","salidaPos","gastosEf","deposito","saldoErp"].every(k=>g(k)!=null)){ const calc=g("saldoErp")-g("aperturaErp")-g("salidaPos")+g("gastosEf")+g("deposito");
-  if(calc>0&&Math.abs(calc-(g("ventasErp")||0))>1) n.ventasErp=String(Math.round(calc)); } };
-// completa lo que se deduce sin leer: aperturas = lo que quedó el cierre anterior; salida del POS por el saldo del sistema; ventas ERP por el saldo impreso
+  if(g("gastosEf")!=null&&g("deposito")&&g("gastosEf")>=g("deposito")&&String(n.gastosDetalle||"").replace(/[.,]/g,"").includes(String(Math.round(g("deposito"))))) n.gastosEf=String(g("gastosEf")-g("deposito"));
+  // ya no se "arreglan" las ventas ERP con la cuenta del saldo: así un error de otro campo quedaba tapado como una venta que no hubo
+};
+// completa lo que se deduce sin leer: aperturas = lo que quedó el cierre anterior (y se avisa para compararlas con el papel).
+// La salida del POS y las ventas ERP ya NO se calculan: si un número estaba mal (ej. 31/12, saldo del sistema tipeado con la apertura),
+// la cuenta inventaba una salida y una venta ERP de $5.124 que no hubo, y el control de la caja ERP daba bien igual.
 const cierreAnterior = (lista, fecha) => [...(lista||[])].filter(c=>c.fecha&&c.fecha<fecha).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]||null;
 const completarCierre = (n, previo) => { const g=k=>nC(n[k]);
   if(previo){ if(g("aperturaErp")==null&&previo.saldoErp!=null){ n.aperturaErp=String(previo.saldoErp); n.autoAp={...(n.autoAp||{}),erp:n.aperturaErp}; }
     const finPrev=previo.efectivoContado!=null?previo.efectivoContado:previo.saldoSistema; if(g("aperturaPos")==null&&finPrev!=null){ n.aperturaPos=String(finPrev); n.autoAp={...(n.autoAp||{}),pos:n.aperturaPos}; } }
-  if(g("salidaPos")==null&&g("aperturaPos")!=null&&g("efectivoPos")!=null&&g("saldoSistema")!=null){ const s=g("aperturaPos")+g("efectivoPos")-g("saldoSistema"); if(s>=0) n.salidaPos=String(Math.round(s)); }
-  if(g("ventasErp")==null&&["aperturaErp","salidaPos","saldoErp"].every(k=>g(k)!=null)){ const c=g("saldoErp")-g("aperturaErp")-g("salidaPos")+(g("gastosEf")||0)+(g("deposito")||0); if(c>=0) n.ventasErp=String(Math.round(c)); }
   return n; };
 // datos de la foto que no pueden faltar: una lectura sin ellos no se da por buena
 const CLAVE_LECTURA = ["saldoSistema","efectivoContado","saldoErp"];
@@ -973,9 +974,10 @@ let CANCELAR_LECTURA = null;
 let GUARDANDO_CIERRE = false;
 let RENOV_EN_CURSO = null; // renovación del permiso de Google en curso (se comparte, nunca dos a la vez)
 const leerCierreConIA = async (fotos, orKey, onEstado, previo) => {
-  // tope total: la lectura nunca tarda más de 2 minutos (después se completa a mano)
-  const LIMITE=Date.now()+120000; const quedaT=()=>LIMITE-Date.now();
-  let cancelado=false; CANCELAR_LECTURA=()=>{cancelado=true; if(ctrlActual) ctrlActual.abort();}; let ctrlActual=null;
+  // tope total: 3 minutos. Los modelos gratis se prueban de a 3 A LA VEZ (antes de a uno, con 45 s cada uno: en 2 minutos
+  // entraban solo 2 modelos y, si estaban saturados, la lectura fallaba siempre y el cierre se cargaba a mano)
+  const LIMITE=Date.now()+180000; const quedaT=()=>LIMITE-Date.now(); const POR_MODELO=75000;
+  let cancelado=false, listo=false; const ctrls=new Set(); CANCELAR_LECTURA=()=>{cancelado=true; ctrls.forEach(c=>c.abort());};
   let modelos=[], fuente="lista", pagos=[];
   // Modelos pagos muy baratos (menos de 1 centavo de dólar por cierre): se prueban primero; si la cuenta no tiene saldo, fallan al instante y se sigue con los gratuitos.
   const PREF_PAGO=["google/gemini-2.5-flash","google/gemini-2.5-flash-lite","openai/gpt-4.1-mini","openai/gpt-4o-mini","google/gemini-2.0-flash-001"];
@@ -983,10 +985,12 @@ const leerCierreConIA = async (fotos, orKey, onEstado, previo) => {
   try{ const acL=new AbortController(); const toL=setTimeout(()=>acL.abort(),10000); const r=await fetch("https://openrouter.ai/api/v1/models",{signal:acL.signal}).finally(()=>clearTimeout(toL)); if(r.ok){ const j=await r.json();
     const conImg=new Set((j.data||[]).filter(m=>(m.architecture?.input_modalities||[]).includes("image")).map(m=>m.id));
     pagos=PREF_PAGO.filter(id=>conImg.has(id)).slice(0,2);
-    const pref=["qwen2.5-vl","qwen-2.5-vl","qwen3-vl","llama-4-maverick","llama-4-scout","gemma-3-27b","mistral-small-3","kimi-vl","gemma-3"]; const sc=id=>{const i=pref.findIndex(p=>id.includes(p));return i<0?99:i;};
+    const pref=["qwen3-vl","qwen2.5-vl","qwen-2.5-vl","gemma-4","nemotron","-vl","llama-4-maverick","llama-4-scout","muse","gemma-3-27b","mistral-small-3","kimi-vl","gemma-3"]; const sc=id=>{const i=pref.findIndex(p=>id.includes(p));return i<0?99:i;};
     modelos=(j.data||[]).filter(m=>m.id.endsWith(":free")&&(m.architecture?.input_modalities||[]).includes("image")&&!/safety|guard|inkling|embed|moderat/i.test(m.id)).map(m=>m.id).sort((a,b)=>{const ra=/reason|think|r1\b|-r1/i.test(a)?1:0,rb=/reason|think|r1\b|-r1/i.test(b)?1:0;return ra-rb||sc(a)-sc(b);}).slice(0,8);
     fuente="openrouter"; } }catch(e){}
-  if(!modelos.length) modelos=["qwen/qwen2.5-vl-72b-instruct:free","meta-llama/llama-4-maverick:free","google/gemma-3-27b-it:free","mistralai/mistral-small-3.2-24b-instruct:free"];
+  if(!modelos.length) modelos=["google/gemma-4-31b-it:free","nvidia/nemotron-3.5-super-vl:free","qwen/qwen2.5-vl-72b-instruct:free","meta-llama/llama-4-maverick:free"];
+  // último recurso gratis: el enrutador de OpenRouter elige solo un modelo gratis que acepte fotos
+  if(!modelos.includes("openrouter/free")) modelos.push("openrouter/free");
   if(!pagos.length) pagos=PREF_PAGO.slice(0,2);
   if(usarPago) modelos=[...pagos,...modelos];
   let sinSaldo=false;
@@ -994,16 +998,18 @@ const leerCierreConIA = async (fotos, orKey, onEstado, previo) => {
   const pedir=async(model,imgs)=>{
     if(cancelado) throw new Error("cancelado");
     if(quedaT()<8000) throw new Error("sin tiempo");
-    const ctrl=new AbortController(); ctrlActual=ctrl; const to=setTimeout(()=>ctrl.abort(),Math.min(45000,quedaT()));
+    const ctrl=new AbortController(); ctrls.add(ctrl); const to=setTimeout(()=>ctrl.abort(),Math.min(POR_MODELO,quedaT()));
+    try{
     let r; try{ r=await fetch("https://openrouter.ai/api/v1/chat/completions",{signal:ctrl.signal,method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${orKey}`,"HTTP-Referer":"https://emarosteguy-oss.github.io/prolimpio2026/","X-Title":"PROlimpio Durazno"},
       body:JSON.stringify({model,temperature:0,max_tokens:1500,messages:[{role:"user",content:[{type:"text",text:PROMPT_CIERRE},...imgs.map(u=>({type:"image_url",image_url:{url:u}}))]}]})}); }
-    catch(e){ clearTimeout(to); throw new Error(cancelado?"cancelado":"no respondió en 45 segundos"); }
-    let d={}; try{d=await r.json();}catch(e){ clearTimeout(to); if(cancelado) throw new Error("cancelado"); throw new Error("no respondió en 45 segundos"); }
+    catch(e){ clearTimeout(to); throw new Error(cancelado||listo?"cancelado":"no respondió a tiempo"); }
+    let d={}; try{d=await r.json();}catch(e){ clearTimeout(to); if(cancelado||listo) throw new Error("cancelado"); throw new Error("no respondió a tiempo"); }
     clearTimeout(to);
     if(!r.ok||d.error){ const raw=d?.error?.metadata?.raw; let det=d?.error?.message||("HTTP "+r.status); if(raw) det+=" · "+String(typeof raw==="string"?raw:JSON.stringify(raw)).slice(0,140); if(d?.error?.metadata?.provider_name) det+=" ["+d.error.metadata.provider_name+"]"; throw new Error(det); }
     const t=d?.choices?.[0]?.message?.content||""; const m=t.match(/<json>([\s\S]*?)<\/json>/i)||t.match(/\{[\s\S]*\}/);
     if(!m) throw new Error("respondió sin datos: "+t.slice(0,80));
     return JSON.parse((m[1]||m[0]).replace(/```json|```/g,"").trim());
+    } finally { ctrls.delete(ctrl); }
   };
   let chicas=null;
   // Una lectura solo se acepta si cuadra con los controles del formulario; si no, se prueba otro modelo
@@ -1017,20 +1023,29 @@ const leerCierreConIA = async (fotos, orKey, onEstado, previo) => {
     const pts=malos.length+faltan.length;
     if(!mejor||pts<mejor.malos) mejor={datos:n,modelo:model,malos:pts};
     return null; };
-  for(const model of modelos){
-    if(quedaT()<8000){ errores.push("Se cortó la lectura a los 2 minutos"); break; }
-    const nom=model.replace(":free",""); const esPago=!model.endsWith(":free");
-    if(esPago&&sinSaldo) continue;
-    try{ onEstado&&onEstado(`Leyendo con ${nom}…`); const res=evaluar(await pedir(model,fotos),model); if(res) return res; continue; }
+  const nomDe=m=>m.replace(":free","");
+  const probar=async(model)=>{
+    const nom=nomDe(model); const esPago=!model.endsWith(":free")&&model!=="openrouter/free";
+    if(esPago&&sinSaldo) return null;
+    try{ const d=await pedir(model,fotos); return listo?null:evaluar(d,model); }
     catch(e1){
-      if(cancelado) return {ok:false,error:"Lectura cancelada",errores:[...errores,"Cancelada por el usuario"]};
+      if(cancelado||listo) return null;
       const m1=String(e1.message||e1);
-      if(esPago&&/credit|insufficient|402|balance|payment/i.test(m1)){ sinSaldo=true; errores.push(`${nom}: la cuenta de OpenRouter no tiene saldo para modelos pagos`); continue; }
-      if(/45 segundos|rate-limit|rate limit|agentic|ResourceExhausted|limit reached|429|not a valid model|No endpoints/i.test(m1)){ errores.push(`${nom}: ${m1}`); continue; }
-      try{ onEstado&&onEstado(`Reintentando ${nom} con foto más chica…`); if(!chicas) chicas=await Promise.all(fotos.map(u=>achicarFoto(u,1100)));
-        const res2=evaluar(await pedir(model,chicas),model); if(res2) return res2; continue; }
-      catch(e2){ if(cancelado) return {ok:false,error:"Lectura cancelada",errores:[...errores,"Cancelada por el usuario"]}; errores.push(`${nom}: ${String(e2.message||e2)}`); }
-    }
+      if(esPago&&/credit|insufficient|402|balance|payment/i.test(m1)){ sinSaldo=true; errores.push(`${nom}: la cuenta de OpenRouter no tiene saldo para modelos pagos`); return null; }
+      if(/a tiempo|sin tiempo|rate-limit|rate limit|agentic|ResourceExhausted|limit reached|429|not a valid model|No endpoints/i.test(m1)){ errores.push(`${nom}: ${m1}`); return null; }
+      try{ if(!chicas) chicas=await Promise.all(fotos.map(u=>achicarFoto(u,1100)));
+        const d2=await pedir(model,chicas); return listo?null:evaluar(d2,model); }
+      catch(e2){ if(!cancelado&&!listo) errores.push(`${nom}: ${String(e2.message||e2)}`); return null; }
+    } };
+  // el primero que devuelve una lectura que cuadra gana; a los demás se les corta el pedido
+  const primeroOk=ps=>new Promise(res=>{ let pend=ps.length; if(!pend) res(null); ps.forEach(p=>p.then(v=>{ if(v&&!listo){ listo=true; ctrls.forEach(c=>c.abort()); res(v); } else if(--pend===0) res(null); },()=>{ if(--pend===0) res(null); })); });
+  for(let i=0;i<modelos.length;i+=3){
+    if(quedaT()<8000){ errores.push("Se cortó la lectura a los 3 minutos"); break; }
+    const lote=modelos.slice(i,i+3);
+    onEstado&&onEstado(`Leyendo con ${lote.map(nomDe).join(", ")}…`);
+    const res=await primeroOk(lote.map(probar));
+    if(cancelado) return {ok:false,error:"Lectura cancelada",errores:[...errores,"Cancelada por el usuario"]};
+    if(res) return res;
   }
   // ningún modelo logró cuadrar: se devuelve la lectura con menos controles fallidos, marcada para revisar
   if(mejor) return {ok:true,datos:mejor.datos,modelo:mejor.modelo,errores,aviso:true};
@@ -1977,7 +1992,7 @@ export default function App(){
   };
   const analizarFotos = async () => {
     if(!fotos.length){showToast("Sacá o elegí la foto del cierre","er");return;}
-    if(!orKey){showToast("Falta la clave de OpenRouter en este equipo","er");return;}
+    if(!orKey){showToast("Falta la clave de OpenRouter en este equipo","er");setLeido({error:"falta la clave de OpenRouter en este equipo",errores:["Falta la clave de OpenRouter en este equipo"]});return;}
     setLeyendo("Preparando fotos…"); setLeido(null);
     const previo=cierreAnterior(sheetCierres2,cjF.fecha||hoyISO());
     const r=await leerCierreConIA(fotos,orKey,setLeyendo,previo);
@@ -2013,7 +2028,10 @@ export default function App(){
     { const prev=sheetCierres2.find(c=>c.fecha===cjF.fecha); if(prev){ const h=prev.ts?new Date(prev.ts).toLocaleTimeString("es-UY",{hour:"2-digit",minute:"2-digit"}):"";
       if(!window.confirm(`Ya hay un cierre guardado del ${cjF.fecha.split("-").reverse().join("/")}${h?` (a las ${h})`:""}. ¿Guardarlo de nuevo? Queda el último.`)) return; } }
     if(!cjF.fecha||nC(cjF.ventaPos)==null){showToast("Falta la fecha o la venta total","er");return;}
-    const cf={...cjF}; { const c=cf; completarCierre(c,cierreAnterior(sheetCierres2,c.fecha)); if(!leido?.modelo&&!/Leído con|a mano/.test(c.obs||"")) c.obs=["Cargado a mano",c.obs].filter(Boolean).join(" | ");
+    const cf={...cjF}; { const c=cf; completarCierre(c,cierreAnterior(sheetCierres2,c.fecha)); if(!leido?.modelo&&!/Leído con|a mano/.test(c.obs||"")){
+        // queda anotado por qué se cargó a mano (sin esto no se sabía si la lectura falló o no se usó)
+        const porque=leido?.error?` (la lectura falló: ${String(leido.error).replace(/\s+/g," ").slice(0,120)}${(leido.errores||[]).length>1?` y ${leido.errores.length-1} error(es) más`:""})`:" (no se usó «Leer la foto»)";
+        c.obs=["Cargado a mano"+porque,c.obs].filter(Boolean).join(" | "); }
       if(nC(c.saldoErp)==null&&!window.confirm("Falta el Saldo de la hoja del ERP (el último «Saldo» de la sección Efectivo). ¿Guardar igual?")) { setCjF(c); return; }
       if(JSON.stringify(c)!==JSON.stringify(cjF)) setCjF(c); }
     const cont=chequearContinuidad(cf,sheetCierres2), malos=[...chequearCierre(cf),...cont].filter(x=>!x.ok);
